@@ -1,0 +1,28 @@
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Common build/dependency output across whatever stack a run chooses
+target/
+build/
+dist/
+out/
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.class
+*.pyc
+
+# Local secrets / env files — never commit these
+.env
+.env.*
+*.pem
+*.key
+
+# Runtime/local data a run's implementation may create
+data/runtime/
