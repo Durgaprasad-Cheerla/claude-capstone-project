@@ -9,6 +9,20 @@ fresh story dropped into `intake/` and produces its own `requirements.md`, `arch
 a PR — exactly like the one-off GitHub Copilot capstone this project was reviewed against, but
 reusable for any story instead of being bound to one.
 
+## Orchestration
+
+An explicit **`orchestrator-agent`** (`.claude/agents/orchestrator-agent.md`) owns sequencing: it
+reads `pipeline-state.md`, routes each stage to the right specialist subagent in order, enforces
+every human approval gate, and keeps `pipeline-state.md` current. It is coordination only — it
+never authors a specialist's deliverable and is not counted as a ninth delivery stage, exactly
+like the orchestrator in the GitHub Copilot capstone this project was reviewed against.
+
+Run **`/orchestrate`** to let it drive the whole pipeline: it chains stages automatically and
+only stops where a real human decision is required (every stage has one). Run one of the
+per-stage commands below instead when you want fine-grained control over a single stage. Either
+way, the same rules apply: no stage may be skipped, and no agent — including the orchestrator —
+may mark its own or another agent's work "approved"; only the user does that.
+
 ## The 8-stage pipeline
 
 | # | Stage | Agent | Slash command | Deliverable | Gate |
@@ -22,20 +36,18 @@ reusable for any story instead of being bound to one.
 | 7 | Verify | `verification-agent` | `/verify` | `verification-report.md` | Full build/test pass & 100% requirement coverage |
 | 8 | PR | `pr-agent` | `/pr-prep` | `CHANGELOG.md` entry + opened PR | Separate approvals for changelog push and PR creation |
 
-I (the main Claude Code session) act as the **orchestrator**: each slash command checks
-`pipeline-state.md` for stage eligibility (no-skip sequence), launches the matching subagent with
-the right inputs, presents the deliverable for explicit human approval, and only then updates
-`pipeline-state.md`, commits the file, and unlocks the next stage. No stage may be skipped, and no
-agent may mark its own work "approved" — only the user does that.
+Each per-stage command checks `pipeline-state.md` for stage eligibility (no-skip sequence),
+launches the matching subagent with the right inputs, presents the deliverable for explicit human
+approval, and only then updates `pipeline-state.md`, commits the file, and unlocks the next stage.
 
 ## Starting a new pipeline run
 
 1. Drop the story into `intake/user-story.md` — a Jira ticket ID/URL, a Confluence URL, or pasted
    story text with acceptance criteria. See `intake/user-story.md` for the exact expected shape.
-2. Run `/requirements`. Answer the clarifying questions the agent asks.
-3. Proceed stage by stage with the slash commands above, approving each deliverable before moving
-   on. `pipeline-state.md` always reflects where the current run stands and can be used to resume
-   after a break.
+2. Run `/orchestrate` (or `/requirements` to do just the first stage). Answer the clarifying
+   questions the agent asks.
+3. Keep approving each deliverable as it's presented. `pipeline-state.md` always reflects where
+   the current run stands and can be used to resume after a break — just run `/orchestrate` again.
 
 ## Standards (binding on every agent)
 

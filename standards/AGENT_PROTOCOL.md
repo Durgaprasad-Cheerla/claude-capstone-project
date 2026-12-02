@@ -11,11 +11,12 @@ never by this file or by any prior run.
 
 ## 1. Orchestration and Stage Handoff Contracts
 
-The main Claude Code session (invoked via the slash commands in `.claude/commands/`) acts as the
-**orchestrator**. It owns sequencing: it checks `pipeline-state.md`, launches the eligible
-subagent with the correct inputs, and validates the gate before unlocking the next stage. The
-human remains the approval authority at every gate below — the orchestrator never infers or
-fabricates an approval.
+The **Orchestrator Agent** — `.claude/agents/orchestrator-agent.md`, invoked via the `/orchestrate`
+command (or one of the per-stage commands in `.claude/commands/` for single-stage control) — owns
+sequencing. It checks `pipeline-state.md`, launches the eligible subagent with the correct inputs,
+and validates the gate before unlocking the next stage. The human remains the approval authority
+at every gate below — the Orchestrator Agent never infers or fabricates an approval, and it is not
+counted as a ninth delivery stage.
 
 | Step | Agent | Mandatory input prerequisites | Mandatory output deliverable | Handoff gate |
 |---|---|---|---|---|
