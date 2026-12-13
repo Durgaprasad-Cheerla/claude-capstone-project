@@ -47,8 +47,11 @@ final class TestApp implements AutoCloseable {
                 .build();
     }
 
-    /** Starts the app on port 0 using {@code dataFile} (must be an absolute temp path). */
-    static TestApp start(Path dataFile) throws StartupException {
+    /**
+     * Guard shared by every start method: the data file must be non-null, absolute and outside the
+     * real default data directory. Returns the normalized path.
+     */
+    static Path requireIsolated(Path dataFile) {
         if (dataFile == null || !dataFile.isAbsolute()) {
             throw new IllegalArgumentException("TestApp requires an absolute data file path");
         }
@@ -56,6 +59,12 @@ final class TestApp implements AutoCloseable {
         if (normalized.startsWith(REAL_DEFAULT_DIR)) {
             throw new IllegalArgumentException("TestApp must never use the real default data location");
         }
+        return normalized;
+    }
+
+    /** Starts the app on port 0 using {@code dataFile} (must be an absolute temp path). */
+    static TestApp start(Path dataFile) throws StartupException {
+        Path normalized = requireIsolated(dataFile);
         RunningApp running = Application.start(new AppConfig(0, normalized));
         if (running.port() == AppConfig.DEFAULT_PORT) {
             running.close();
@@ -69,15 +78,9 @@ final class TestApp implements AutoCloseable {
      * {@link #start(Path)}; a startup failure propagates as {@link StartupException}.
      */
     static TestApp startOnPort(Path dataFile, int port) throws StartupException {
-        if (dataFile == null || !dataFile.isAbsolute()) {
-            throw new IllegalArgumentException("TestApp requires an absolute data file path");
-        }
+        Path normalized = requireIsolated(dataFile);
         if (port == AppConfig.DEFAULT_PORT) {
             throw new IllegalArgumentException("TestApp must never use port 8080");
-        }
-        Path normalized = dataFile.toAbsolutePath().normalize();
-        if (normalized.startsWith(REAL_DEFAULT_DIR)) {
-            throw new IllegalArgumentException("TestApp must never use the real default data location");
         }
         return new TestApp(Application.start(new AppConfig(port, normalized)));
     }
@@ -87,13 +90,7 @@ final class TestApp implements AutoCloseable {
      * {@link #start(Path)}; {@code dataFile} is only used for the path guard and the config.
      */
     static TestApp start(Path dataFile, BookStore store) throws StartupException {
-        if (dataFile == null || !dataFile.isAbsolute()) {
-            throw new IllegalArgumentException("TestApp requires an absolute data file path");
-        }
-        Path normalized = dataFile.toAbsolutePath().normalize();
-        if (normalized.startsWith(REAL_DEFAULT_DIR)) {
-            throw new IllegalArgumentException("TestApp must never use the real default data location");
-        }
+        Path normalized = requireIsolated(dataFile);
         RunningApp running = Application.start(new AppConfig(0, normalized), store);
         if (running.port() == AppConfig.DEFAULT_PORT) {
             running.close();
