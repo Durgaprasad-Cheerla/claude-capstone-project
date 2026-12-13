@@ -1,0 +1,416 @@
+# Implementation Plan: Personal Reading Shelf Manager (SCRUM-193)
+
+> **Status: APPROVED by the user on 2026-12-13.** Ready for Implementation (coverage is 100%, see section 6).
+
+- **Inputs:** `requirements.md` (approved 2026-12-13), `architecture.md` (approved 2026-12-13, includes F-01..F-09 revisions), `design-review.md` (approved 2026-12-13).
+- **Date:** 2026-12-13
+- **Author stage:** Stage 4, planning-agent.
+
+## 1. Overview & Implementation Strategy
+
+Build bottom-up, one small reviewable unit per task (one approval and one commit each), with each task's unit tests in the same task so no layer is "Done" without passing tests:
+
+1. Build foundation (pom, pinned versions verified to resolve).
+2. Dependency-free types: domain model (T-02), `AppConfig` (T-03), validator (T-04).
+3. Persistence: store interface and file codec (T-05), load and lock (T-06), atomic save (T-07).
+4. Business logic: `BookService` (T-08).
+5. Web layer: renderer (T-09), guard and error mapping (T-10), form reading (T-11), router, handlers and server (T-12).
+6. Composition: `Application` / `Main` with startup order and exit codes (T-13).
+7. End-to-end integration tests grouped by concern (T-14..T-17).
+8. Docs, packaging check, manual smoke check (T-18, T-19).
+
+Conventions (from `architecture.md`):
+- Package root `com.readingshelf`; domain in `com.readingshelf.domain`. Zero runtime dependencies; JUnit Jupiter 5.13.4 is the only dependency (test scope), added in T-01.
+- Unit tests `*Test.java`, integration tests `*IntegrationTest.java`, both run by `mvn test` (Surefire only).
+- Tests use only `new AppConfig(0, @TempDir path)`; no test touches the real data file or port 8080 (NFR-06).
+- Every task ends with `mvn test` green. Pinned versions: any change to them must be reported and approved (R4).
+- The implementation agent may append notes to a task but must not reorder tasks without flagging it to the user.
+
+## 2. Dependency Graph
+
+```mermaid
+graph TD
+    T01[T-01 Maven build setup]
+    T02[T-02 Domain types]
+    T03[T-03 AppConfig]
+    T04[T-04 BookValidator]
+    T05[T-05 BookStore interface + file codec]
+    T06[T-06 FileBookStore lock + strict load]
+    T07[T-07 FileBookStore atomic save + retry]
+    T08[T-08 BookService]
+    T09[T-09 HtmlRenderer]
+    T10[T-10 RequestGuard + error mapping]
+    T11[T-11 Form body reader]
+    T12[T-12 Router, handlers, WebServer]
+    T13[T-13 Application + Main]
+    T14[T-14 Integration: core flows]
+    T15[T-15 Integration: persistence and startup]
+    T16[T-16 Integration: security and failures]
+    T17[T-17 Performance + isolation]
+    T18[T-18 README + packaging]
+    T19[T-19 Manual smoke check]
+
+    T01 --> T02
+    T01 --> T03
+    T02 --> T04
+    T02 --> T05
+    T04 --> T05
+    T05 --> T06
+    T06 --> T07
+    T04 --> T08
+    T05 --> T08
+    T02 --> T09
+    T02 --> T10
+    T10 --> T11
+    T08 --> T12
+    T09 --> T12
+    T10 --> T12
+    T11 --> T12
+    T03 --> T13
+    T07 --> T13
+    T12 --> T13
+    T13 --> T14
+    T14 --> T15
+    T14 --> T16
+    T14 --> T17
+    T13 --> T18
+    T17 --> T18
+    T15 --> T19
+    T16 --> T19
+    T18 --> T19
+```
+
+No cycles; every dependency points to a lower-numbered task.
+
+## 3. Task Order Summary
+
+| Task ID | Description | Depends on | Status |
+|---|---|---|---|
+| T-01 | Maven build setup, pinned versions, smoke test | None | [ ] Open |
+| T-02 | Domain types (`ReadingStatus`, `Book`, `AppError`, `FieldError`, `Result`) | T-01 | [ ] Open |
+| T-03 | `AppConfig` and `ConfigException` | T-01 | [ ] Open |
+| T-04 | `BookValidator` | T-02 | [ ] Open |
+| T-05 | `BookStore` interface, `StorageException`, `LoadResult`, strict file codec | T-02, T-04 | [ ] Open |
+| T-06 | `FileBookStore`: instance lock, writability probe, strict load | T-05 | [ ] Open |
+| T-07 | `FileBookStore.save`: atomic replace, retry, `FileMover` seam | T-06 | [ ] Open |
+| T-08 | `BookService`: rules, persist-before-commit, volatile snapshot | T-04, T-05 | [ ] Open |
+| T-09 | `HtmlRenderer` | T-02 | [ ] Open |
+| T-10 | `RequestGuard` and `HttpErrorMapping` (code to status, headers) | T-02 | [ ] Open |
+| T-11 | `FormBodyReader`: bounded read, strict UTF-8, form parsing | T-10 | [ ] Open |
+| T-12 | `Router`, handlers, `WebServer` (bind, start, stop) | T-08, T-09, T-10, T-11 | [ ] Open |
+| T-13 | `Application`, `RunningApp`, `Main`: startup order, exit codes, shutdown | T-03, T-07, T-12 | [ ] Open |
+| T-14 | Integration tests: core add/list/update flows, flash and error rendering | T-13 | [ ] Open |
+| T-15 | Integration tests: persistence, bad storage, port and instance conflicts | T-14 | [ ] Open |
+| T-16 | Integration tests: guard, hostile input, failing store, routing errors | T-14 | [ ] Open |
+| T-17 | Performance test (1,000 books) and test-isolation guard | T-14 | [ ] Open |
+| T-18 | README and packaging/start-command verification | T-13, T-17 | [ ] Open |
+| T-19 | Manual smoke check in Chrome, Edge, Firefox (record results) | T-15, T-16, T-18 | [ ] Open |
+
+Immediately startable: **T-01** only. After T-01 is Done, T-02 and T-03 can start in parallel.
+
+## 4. Detailed Task Breakdown
+
+Paths: production `src/main/java/com/readingshelf/...`, tests `src/test/java/com/readingshelf/...`.
+
+### T-01 Maven build setup
+- **Status:** [ ] Open
+- **Description:** Create `pom.xml` for `com.readingshelf:reading-shelf:1.0.0-SNAPSHOT`: `maven.compiler.release=17`, UTF-8 encoding, JUnit Jupiter test dependency, all plugins pinned per architecture section 7, `exec-maven-plugin` with `mainClass` `com.readingshelf.Main`, `maven-jar-plugin` with `Main-Class` manifest, no profiles that skip tests. Add `.gitignore` (`target/`, IDE files). Add a smoke test proving the toolchain (Java 17+, `jdk.httpserver` module present, R2). `Main` does not exist yet; `exec:java` is only configured here and exercised in T-13/T-18.
+- **Dependencies / Blocked by:** None (startable now).
+- **Requirement IDs:** NFR-01, FR-09 (start-command configuration).
+- **Architecture components:** C8, C9 (test tooling).
+- **Production files:** `pom.xml`, `.gitignore`.
+- **Test files:** `src/test/java/com/readingshelf/BuildSmokeTest.java`.
+- **New pinned dependencies:** `org.junit.jupiter:junit-jupiter` 5.13.4 (test); plugins: maven-compiler-plugin 3.14.0, maven-surefire-plugin 3.5.3, maven-jar-plugin 3.4.2, maven-resources-plugin 3.3.1, maven-clean-plugin 3.4.0, exec-maven-plugin 3.5.0. All are already justified in `architecture.md` section 7.
+- **Acceptance criteria:**
+  - `mvn -B clean test` succeeds and the pinned versions all resolve from Maven Central. The agent reports the exact resolved versions; if any version fails to resolve, work stops and the proposed replacement goes to the user for approval and is logged in `standards/TechStack.md` (R4).
+  - Effective compiler `release` is 17; `mvn -B help:effective-pom` (or build output) shows no unpinned plugin versions.
+  - `BuildSmokeTest` passes (runtime feature version at least 17; `com.sun.net.httpserver.HttpServer` loadable).
+  - No runtime dependency exists in the pom.
+
+### T-02 Domain types
+- **Status:** [ ] Open
+- **Description:** Immutable domain types in `com.readingshelf.domain`: `ReadingStatus` (`TO_READ`, `READING`, `FINISHED`; labels "To Read", "Reading", "Finished"; strict token parse returning empty/null for unknown), `Book` record, `FieldError(field, message)`, `AppError(code, message, fieldErrors)` with the error-code enum (all 11 codes from architecture section 5; no HTTP status here, F-08), and `Result<T>` (success or `AppError`).
+- **Dependencies / Blocked by:** T-01.
+- **Requirement IDs:** FR-04, FR-10 (shared envelope), FR-01.
+- **Architecture components:** domain types owned by C4 (F-08).
+- **Production files:** `domain/ReadingStatus.java`, `domain/Book.java`, `domain/FieldError.java`, `domain/AppError.java`, `domain/ErrorCode.java`, `domain/Result.java`.
+- **Test files:** `domain/ReadingStatusTest.java`, `domain/ResultTest.java`.
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** token parsing accepts exactly the three tokens (case-sensitive, no trimming) and rejects everything else including null; labels correct; `AppError` and `Book` are immutable (defensive list copy); `domain` package contains no HTTP status knowledge; tests pass.
+
+### T-03 AppConfig
+- **Status:** [ ] Open
+- **Description:** `AppConfig` (port, absolute-normalized data file) with public constructor for tests (port 0 allowed), and `fromEnvironment` resolving `shelf.port`/`shelf.data` then `SHELF_PORT`/`SHELF_DATA` then defaults (8080, `<user.home>/.reading-shelf/books.dat`). The resolver takes injectable property and environment maps so tests never read real ones. `ConfigException` for non-numeric/out-of-range port (1-65535) or blank data path. Bind address is fixed and not configurable.
+- **Dependencies / Blocked by:** T-01.
+- **Requirement IDs:** FR-09, FR-08, NFR-06, NFR-02 (no configurable bind address).
+- **Architecture components:** C2.
+- **Production files:** `config/AppConfig.java`, `config/ConfigException.java`.
+- **Test files:** `config/AppConfigTest.java`.
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** precedence property > env > default verified; port 0 accepted only by the explicit constructor path (not by `fromEnvironment`); ports 0, 65536, "abc", blank rejected by `fromEnvironment`; relative `books.dat` becomes absolute with non-null parent (F-07); the explicit constructor reads no property or env; tests pass.
+
+### T-04 BookValidator
+- **Status:** [ ] Open
+- **Description:** Pure validation and normalization: strip, required, max 200 code points (200 ok, 201 rejected), reject ISO control characters and unpaired surrogates with the fixed messages, status default (null/empty to `TO_READ`) and allow-list, duplicate key (`strip` + `toLowerCase(Locale.ROOT)` for title and author). Collects all field errors at once. Total: never throws, including on null.
+- **Dependencies / Blocked by:** T-02.
+- **Requirement IDs:** FR-02, FR-03, FR-04, FR-05 (key), NFR-03 (control chars).
+- **Architecture components:** C5.
+- **Production files:** `service/BookValidator.java`, `service/ValidationResult.java` (or equivalent).
+- **Test files:** `service/BookValidatorTest.java`.
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** blank, whitespace-only, both blank (two field errors), tab/newline/NUL, lone surrogate, emoji (surrogate pair, counts as 1 code point), 200/201 boundaries, status defaults and invalid tokens, key equality for "Dune"/"dune" and difference for different author; messages match architecture text exactly; tests pass.
+
+### T-05 BookStore interface and file codec
+- **Status:** [ ] Open
+- **Description:** `BookStore` interface (`load()`, `save(List<Book>)`, `close()`), `LoadResult` (ordered books, next id), `StorageException` with kind `UNREADABLE|CORRUPT|UNWRITABLE|IN_USE`, and `BookFileCodec` implementing format v1 (`READING-SHELF-DATA v1` header, `id<TAB>STATUS<TAB>title<TAB>author`, URL-encoded UTF-8 fields, LF). Strict decode enforcing every corruption rule: bad/missing header, 0-byte, wrong field count, non-numeric/non-positive/duplicate id, unknown status, undecodable field, field not round-tripping, validator violations (blank, over 200), duplicate normalized Title+Author. Pure functions over bytes/strings; no file I/O.
+- **Dependencies / Blocked by:** T-02, T-04.
+- **Requirement IDs:** FR-08, FR-11, NFR-03.
+- **Architecture components:** C3 (format, load rules).
+- **Production files:** `storage/BookStore.java`, `storage/LoadResult.java`, `storage/StorageException.java`, `storage/BookFileCodec.java`.
+- **Test files:** `storage/BookFileCodecTest.java`.
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** round trip preserves order, unicode, quotes, tabs-in-encoded-form; each corruption case in the list has its own test and yields `CORRUPT`; next id is max+1 (1 for empty list); a 0-byte input is `CORRUPT` (D6); tests pass.
+
+### T-06 FileBookStore: lock and strict load
+- **Status:** [ ] Open
+- **Description:** `FileBookStore` constructor taking the data path; `load()`: create data directory if absent (directory only), acquire exclusive `FileChannel.tryLock()` on `books.dat.lock` (create if absent), map failure and `OverlappingFileLockException` to `IN_USE`, run the writability probe (temp file create/delete in the directory; `Files.isWritable` if the file exists; never open `books.dat` for writing), then read and decode via the codec. Missing file gives an empty collection and does not create `books.dat`. `close()` releases the lock. Unreadable (e.g. path is a directory) gives `UNREADABLE`; parent is a regular file gives `UNWRITABLE`. No write, rename, truncate or delete on `books.dat` on any failure.
+- **Dependencies / Blocked by:** T-05.
+- **Requirement IDs:** FR-11, FR-08, NFR-03, FR-09 (instance lock).
+- **Architecture components:** C3.
+- **Production files:** `storage/FileBookStore.java` (load, lock, probe, close).
+- **Test files:** `storage/FileBookStoreLoadTest.java`.
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** missing file loads empty and leaves no `books.dat`; each corrupt-file case leaves file bytes identical (compared before and after); second `FileBookStore` on the same path fails `IN_USE` with bytes unchanged; after `close()` a new store on the same file loads; data path that is a directory and parent-is-a-file simulate unreadable/unwritable without OS permissions or admin rights (F-05); tests use `@TempDir` only; tests pass.
+
+### T-07 FileBookStore: atomic save with retry
+- **Status:** [ ] Open
+- **Description:** `save(List<Book>)`: write full content to `books.dat.tmp` in the same directory, `force()`, `Files.move(tmp, file, ATOMIC_MOVE, REPLACE_EXISTING)` through a package-private `FileMover` seam (default `Files.move`). On I/O failure retry the whole tmp-write-plus-move up to 3 more times with 50, 100, 200 ms back-off (back-off made injectable so tests do not sleep), then throw `UNWRITABLE`; delete temp file best-effort; never write `books.dat` directly; never report success unless the move completed.
+- **Dependencies / Blocked by:** T-06.
+- **Requirement IDs:** FR-08, NFR-03, FR-10 (save failure surfaces), NFR-05 (full rewrite cost).
+- **Architecture components:** C3.
+- **Production files:** `storage/FileBookStore.java` (save), `storage/FileMover.java`.
+- **Test files:** `storage/FileBookStoreSaveTest.java`.
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** save then load round trip across `close()`/new instance; mover failing once or twice then succeeding results in success and a correct file (F-04); mover failing 4 times total throws `UNWRITABLE` with the previous file bytes intact and no stray temp file; stale `.tmp` is overwritten; tests pass.
+
+### T-08 BookService
+- **Status:** [ ] Open
+- **Description:** `BookService(BookStore, LoadResult)` with a `ReentrantLock` serializing mutations and a `volatile` immutable state (list + nextId). `addBook(title, author, status)`: validate (T-04), duplicate check, new id, persist-before-commit, swap state. `updateStatus(id, status)`: validate token, find (else `BOOK_NOT_FOUND`), replace in place, same status is a successful no-op without a write (D8), persist-before-commit. `list()` returns an immutable snapshot with no lock and no disk access. Returns `Result<Book>` / `AppError` (`VALIDATION_FAILED`, `DUPLICATE_BOOK`, `BOOK_NOT_FOUND`, `STORAGE_WRITE_FAILED`); throws nothing for expected failures.
+- **Dependencies / Blocked by:** T-04, T-05.
+- **Requirement IDs:** FR-01, FR-02, FR-03, FR-04, FR-05, FR-06 (order), FR-07, FR-08, FR-10, NFR-03, NFR-05.
+- **Architecture components:** C4.
+- **Production files:** `service/BookService.java`.
+- **Test files:** `service/BookServiceTest.java` (hand-written in-memory and failing `BookStore` stubs).
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** add with each status; default status; every validation and duplicate case; insertion order kept; all 9 status transitions change only the targeted book and keep its position; unknown id gives `BOOK_NOT_FOUND`; failing store yields `STORAGE_WRITE_FAILED` and `list()` and `nextId` unchanged (persist-before-commit); concurrent identical adds from many threads yield exactly one book; `list()` snapshot is immutable and is readable while a save is blocked (F-06); tests pass.
+
+### T-09 HtmlRenderer
+- **Status:** [ ] Open
+- **Description:** Pure renderer for the single page: header, flash region (`role="status" data-flash="added|updated"` from a fixed allow-list; unknown flash ignored), error region (`role="alert" data-error-code`, message plus field errors), add form (Title, Author, status select defaulting To Read, `maxlength` 200 hint, repopulated values), book table in given order with a per-row status select and "Update" button posting to `/books/{id}/status`, empty-state paragraph "Your shelf is empty. Add your first book above.", inline CSS, no JavaScript, no external assets. All dynamic values escaped (`& < > " '`).
+- **Dependencies / Blocked by:** T-02.
+- **Requirement IDs:** FR-06, FR-10, FR-02 (field names shown), NFR-04, NFR-05.
+- **Architecture components:** C7.
+- **Production files:** `web/HtmlRenderer.java`.
+- **Test files:** `web/HtmlRendererTest.java`.
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** `<script>`, quotes and ampersands in title/author/repopulated values are escaped; empty state shown iff zero books; row order equals input order; each of 3 statuses selectable per row with the current one selected; flash text only from the allow-list; output contains no `<script`, no `http://`/`https://` asset references; tests pass.
+
+### T-10 RequestGuard and HTTP error mapping
+- **Status:** [ ] Open
+- **Description:** `RequestGuard` as a pure check over method, headers and actual bound port (testable without a server): exactly one `Host` equal to `localhost:<port>`, `127.0.0.1:<port>` or `[::1]:<port>`; on POST, `Origin` if present must be a well-formed `http://` origin in the same set (`Origin: null` rejected), else `Sec-Fetch-Site` if present must be `same-origin` or `none`; POST `Content-Type` media type (case-insensitive, parameters ignored) must be `application/x-www-form-urlencoded` (415); declared `Content-Length` over 16 KiB gives 413. `HttpErrorMapping` is the single owner of `ErrorCode` to HTTP status (F-08) and of the security headers added to every response (CSP, `X-Content-Type-Options`, `Cache-Control`).
+- **Dependencies / Blocked by:** T-02.
+- **Requirement IDs:** NFR-02, FR-10.
+- **Architecture components:** C6 (RequestGuard, error mapping).
+- **Production files:** `web/RequestGuard.java`, `web/HttpErrorMapping.java`.
+- **Test files:** `web/RequestGuardTest.java`, `web/HttpErrorMappingTest.java`.
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** missing Host, duplicate Host, wrong host, wrong port, `Origin: null`, foreign origin, malformed origin, hostile `Sec-Fetch-Site` all give 403 `FORBIDDEN_ORIGIN`; no Origin and no Sec-Fetch-Site passes; `Content-Type: application/x-www-form-urlencoded; charset=UTF-8` and mixed case pass, `text/plain` gives 415; Content-Length 16385 gives 413; every `ErrorCode` maps to the status in architecture section 5; exact CSP header string asserted; tests pass.
+
+### T-11 Form body reader
+- **Status:** [ ] Open
+- **Description:** `FormBodyReader`: reads the request stream through a bounded stream that stops after 16 KiB + 1 bytes regardless of `Content-Length` or chunked encoding (`PAYLOAD_TOO_LARGE`), decodes with a strict UTF-8 decoder (`CodingErrorAction.REPORT`), parses `application/x-www-form-urlencoded` with strict percent-escape handling; malformed bytes or escapes give `BAD_REQUEST`. Never substitutes characters.
+- **Dependencies / Blocked by:** T-10.
+- **Requirement IDs:** NFR-02, NFR-03, FR-10.
+- **Architecture components:** C6 (guard items c and e).
+- **Production files:** `web/FormBodyReader.java`.
+- **Test files:** `web/FormBodyReaderTest.java`.
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** well-formed multi-field body parsed (plus signs, `%C3%A9`, repeated keys defined as first-wins or documented); exactly 16384 bytes accepted, 16385 rejected even when no Content-Length is supplied; invalid UTF-8 byte sequence and `%ZZ`/truncated `%4` give `BAD_REQUEST`; empty body gives empty map; tests pass.
+
+### T-12 Router, handlers and WebServer
+- **Status:** [ ] Open
+- **Description:** `WebServer` creating and binding `HttpServer` to `127.0.0.1:<port>` (fixed pool of 4 threads) without starting, `start()`, `stop(2)`, `boundPort()`. `Router` with exact-match routes: `GET /`, `POST /books`, `POST /books/{id}/status`, other path `ROUTE_NOT_FOUND` 404, wrong method `METHOD_NOT_ALLOWED` 405 with `Allow`. Handlers apply guard, read the form, call `BookService`, render success as `303` to `/?msg=added|updated` and failures as the dashboard with the mapped status, current books and repopulated form. Id parse catches `NumberFormatException`/non-positive and maps to `BOOK_NOT_FOUND` (F-09). Catch-all gives `INTERNAL_ERROR` 500 with generic text, details to console only; every response carries the security headers; the server survives any request failure.
+- **Dependencies / Blocked by:** T-08, T-09, T-10, T-11.
+- **Requirement IDs:** FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, FR-09, FR-10, NFR-02.
+- **Architecture components:** C6.
+- **Production files:** `web/WebServer.java`, `web/Router.java`, `web/BookHandlers.java` (or one handler class per route if clearer).
+- **Test files:** `web/WebServerTest.java` (real `HttpServer` on port 0 with an in-memory `BookStore` stub and `java.net.http.HttpClient`; smoke-level routing and header checks only, full flows are in T-14..T-16).
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** server binds loopback only (`getAddress()` is 127.0.0.1); `GET /` returns 200 HTML with security headers; `POST /books` valid returns 303 with Location `/?msg=added`; invalid returns 400 page with error region; unknown path 404; wrong method 405 with `Allow`; non-numeric and 20-digit ids return 404; a handler exception returns 500 generic body with no stack trace or class name and the server stays up; tests pass.
+
+### T-13 Application, RunningApp and Main
+- **Status:** [ ] Open
+- **Description:** `Application.start(AppConfig)` and `Application.start(AppConfig, BookStore)` implementing the F-01 startup order: (1) config, (2) create and bind server without starting (`BindException` gives exit-code-2 failure naming the port and how to change it), (3) `BookStore.load()` (lock, probe, load), (4) create `BookService`, (5) `server.start()`, (6) print "Reading Shelf running at http://localhost:<port>/" and the data file path. On any step 3-4 failure close the bound socket (and store) before returning the failure; never print the running line unless started. `RunningApp` exposes bound port and `close()` = `server.stop(2)` then `BookStore.close()` (F-06). `Main`: `AppConfig.fromEnvironment()`, exit codes 0/1/2/3/4 per architecture, single-line messages (no stack traces for expected failures), shutdown hook calling `close()`, blocks until shutdown. Failures are surfaced as a typed result or exception carrying the exit code so tests can assert without `System.exit`.
+- **Dependencies / Blocked by:** T-03, T-07, T-12.
+- **Requirement IDs:** FR-09, FR-11, FR-08, NFR-02, NFR-06, NFR-03.
+- **Architecture components:** C1.
+- **Production files:** `Application.java`, `RunningApp.java`, `StartupException.java` (exit code carrier), `Main.java`.
+- **Test files:** `ApplicationTest.java` (startup order and exit-code mapping with temp dirs and port 0).
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** start on temp file and port 0 returns the actual bound port; close then restart on the same file works in one JVM; occupied port gives code 2 with the port in the message and no data-file side effects; corrupt file gives code 1 and bytes unchanged; same data file in use gives code 4; invalid config gives code 3; on storage failure the port is released afterwards (bindable again); `mvn exec:java` starts the app (manually checked and recorded in T-18); tests pass.
+
+### T-14 Integration tests: core flows
+- **Status:** [ ] Open
+- **Description:** `*IntegrationTest` using `Application.start(new AppConfig(0, tempFile))` and `HttpClient` (no redirect following for assertions on 303). Add a small shared test helper (`TestApp`) that starts the app, offers form-post helpers and closes it. Covers add for each status, default status, FR-02/03/04 validation with named fields, 200/201 boundaries, case-insensitive duplicate versus same title different author, dashboard insertion order and empty state, all 9 status transitions affecting only the target book, unknown book 404, success flash texts, error region content and form repopulation, HTML escaping of hostile titles end to end.
+- **Dependencies / Blocked by:** T-13.
+- **Requirement IDs:** FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, FR-10, NFR-04 (markup is plain HTML, no scripts).
+- **Architecture components:** C9 (verifies C4, C5, C6, C7).
+- **Production files:** none.
+- **Test files:** `integration/TestApp.java`, `integration/CoreFlowsIntegrationTest.java`.
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** each FR-01..FR-07 and FR-10 acceptance criterion in `requirements.md` has at least one assertion; suite passes; no test uses port 8080 or the real data path.
+
+### T-15 Integration tests: persistence, storage and instance conflicts
+- **Status:** [ ] Open
+- **Description:** Restart persistence (add books, update status, close, restart on same temp file, identical data and order; repeated stop/start cycles), first run with no file shows the empty state, corrupt/empty/bad-header file refuses to start with file bytes unchanged, unwritable (parent is a file; data path is a directory) refuses to start, port-in-use by starting a second instance on the first one's port (message names the port, including when it shares the data file, exit 2), second instance on a different port with the same data file fails with code 4 and leaves bytes unchanged, loopback-only binding assertion.
+- **Dependencies / Blocked by:** T-14.
+- **Requirement IDs:** FR-08, FR-09, FR-11, NFR-02, NFR-03.
+- **Architecture components:** C9 (verifies C1, C3).
+- **Production files:** none.
+- **Test files:** `integration/PersistenceIntegrationTest.java`, `integration/StartupFailureIntegrationTest.java`.
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** each listed scenario asserted; "same data file and same port exits 2, different port exits 4" proven (F-01); bytes-unchanged comparisons use content captured before startup; suite passes.
+
+### T-16 Integration tests: security, hostile input and failure paths
+- **Status:** [ ] Open
+- **Description:** End-to-end guard and failure tests: wrong/missing Host, `Origin: null`, foreign Origin, hostile `Sec-Fetch-Site` (HttpClient restricted-header handling documented; use a raw `Socket` for Host/missing-Host cases if `HttpClient` blocks the header), wrong content type 415, chunked body over 16 KiB 413, malformed UTF-8 and malformed percent-escape 400 with nothing persisted, control characters in title rejected, `Application.start(config, failingStore)` giving HTTP 500 `STORAGE_WRITE_FAILED` with the book list unchanged afterwards, 404 route, 405 with `Allow`, id overflow (`99999999999999999999`) 404, concurrent identical POSTs over HTTP yielding exactly one book, CSP/nosniff/no-store headers present on success and error responses, no stack traces or file paths in any error body.
+- **Dependencies / Blocked by:** T-14.
+- **Requirement IDs:** NFR-02, NFR-03, FR-10, FR-07, FR-02, FR-05.
+- **Architecture components:** C9 (verifies C6, C4).
+- **Production files:** none.
+- **Test files:** `integration/SecurityIntegrationTest.java`, `integration/FailurePathsIntegrationTest.java`.
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** every row of the failure-mode table in architecture section 8 that concerns HTTP behavior has an assertion; rejected requests change nothing (list and file unchanged); suite passes.
+
+### T-17 Performance test and test-isolation guard
+- **Status:** [ ] Open
+- **Description:** With 1,000 books loaded (seeded through a pre-written valid data file in the temp dir and by HTTP adds), assert dashboard load, an add, and a status update each complete in under 1 second (generous single warm-up allowed, documented). Isolation guard test: asserts all test `AppConfig`s use temp paths (a check in `TestApp` that rejects the default data path and port 8080/default) and that the real default data file's existence and modification state is unchanged across the suite run when present.
+- **Dependencies / Blocked by:** T-14.
+- **Requirement IDs:** NFR-05, NFR-06.
+- **Architecture components:** C9.
+- **Production files:** none.
+- **Test files:** `integration/PerformanceIntegrationTest.java`, `integration/IsolationGuardTest.java` (and a small guard added to `TestApp`).
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** three timed actions each under 1,000 ms at 1,000 books; guard fails if a test config points at the default path or port 8080; full `mvn -B clean test` passes; documented that timings are measured on the developer machine.
+
+### T-18 README and packaging verification
+- **Status:** [ ] Open
+- **Description:** `README.md` with prerequisites (JDK 17, Maven 3.9.x), both start commands (`mvn exec:java`, `mvn package` then `java -jar target/reading-shelf-1.0.0-SNAPSHOT.jar`), configuration (`-Dshelf.port`, `-Dshelf.data`, `SHELF_PORT`, `SHELF_DATA`, how to pass them to each command), data file location, how to stop (Ctrl+C, R5), exit codes 1-4, how to run tests, limitations (no edit/delete, filters out of scope, no external edits while running, R3). Verify and record: `mvn package` produces a runnable jar; `java -jar` starts it and serves on an alternate port; `mvn exec:java` starts it. Use a temp data path and a non-8080 port while verifying so real data is untouched.
+- **Dependencies / Blocked by:** T-13, T-17.
+- **Requirement IDs:** FR-09, NFR-01, FR-08 (documents location).
+- **Architecture components:** C8, C1.
+- **Production files:** `README.md`; `pom.xml` only if packaging verification reveals a fix (flag to user).
+- **Test files:** none new (verification evidence recorded as a note appended to this task).
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** both start commands verified and the observed output recorded; a second `java -jar` on the same port exits with the port message and code 2; README commands are copy-pasteable on Windows PowerShell and Unix shells; no secrets or local absolute paths in README.
+
+### T-19 Manual smoke check (browsers)
+- **Status:** [ ] Open
+- **Description:** Checklist-driven manual run in current Chrome, Edge and Firefox on desktop: dashboard loads at `http://localhost:8080/` (and `localhost` resolving behavior, R1), add valid book, add blank/duplicate/201-char and see messages, change status including a backward move, restart and confirm persistence and order, start on an occupied port and see the message. Record results (browser versions, pass/fail, notes) in a "Smoke check results" section appended to this file. No production code changes; defects route back as new tasks flagged to the user.
+- **Dependencies / Blocked by:** T-15, T-16, T-18.
+- **Requirement IDs:** NFR-04, FR-06, FR-09, FR-10.
+- **Architecture components:** C7, C9 (manual part, R6).
+- **Production files:** none.
+- **Test files:** none (results recorded in `impl-plan.md`).
+- **New pinned dependencies:** None.
+- **Acceptance criteria:** all three browsers recorded as pass for add, view, update, validation messages; any IPv6/localhost issue (R1) recorded; the user can reproduce from the README.
+
+## 5. Blocked Tasks & Risks
+
+### Blocked tasks
+
+| Task | Blocked until (all must be [x] Done) |
+|---|---|
+| T-02 | T-01 |
+| T-03 | T-01 |
+| T-04 | T-02 |
+| T-05 | T-02, T-04 |
+| T-06 | T-05 |
+| T-07 | T-06 |
+| T-08 | T-04, T-05 |
+| T-09 | T-02 |
+| T-10 | T-02 |
+| T-11 | T-10 |
+| T-12 | T-08, T-09, T-10, T-11 |
+| T-13 | T-03, T-07, T-12 |
+| T-14 | T-13 |
+| T-15 | T-14 |
+| T-16 | T-14 |
+| T-17 | T-14 |
+| T-18 | T-13, T-17 |
+| T-19 | T-15, T-16, T-18 |
+
+**Startable right now:** T-01 only (no predecessors). When T-01 is Done: T-02 and T-03 become startable (independent of each other). Suggested sequential execution order is the numeric order T-01..T-19, which satisfies every dependency.
+
+### Design-review finding mitigation map
+
+| Finding | Mitigation implemented by | Verified by |
+|---|---|---|
+| F-01 (High) instance lock, bind-first startup, exit 4 | T-06 (lock, `IN_USE`), T-13 (startup order, exit codes 2 vs 4, socket released on failure) | T-06 tests, T-13 tests, T-15 (same port exits 2, different port exits 4, bytes unchanged) |
+| F-02 guard hardening | T-10 (Host on bound port, `Origin: null`, Sec-Fetch-Site, media-type parameters), T-11 (bounded body, chunked) | T-10, T-11 unit tests; T-16 |
+| F-03 strict text handling | T-04 (control chars, surrogates), T-05 (codec round-trip check), T-11 (strict UTF-8 and percent-escapes, `BAD_REQUEST`) | T-04, T-05, T-11 tests; T-16 |
+| F-04 Windows atomic-move retry, durability wording | T-07 (retry with back-off, `FileMover`) | T-07 tests; README limitation wording in T-18 |
+| F-05 deterministic test seams | T-05 (`BookStore` interface), T-07 (`FileMover`), T-06 (unwritable simulation), T-13 (`start(config, store)` overload) | T-06, T-07, T-16 (failing-store HTTP 500) |
+| F-06 volatile snapshot, graceful close | T-08 (volatile snapshot, lock only for mutation), T-13 (`stop(2)` then `BookStore.close()`) | T-08 test (read while save blocked), T-13 test |
+| F-07 absolute data path | T-03 | T-03 test |
+| F-08 ownership of domain types and HTTP mapping | T-02 (`domain` package, no HTTP status), T-10 (`HttpErrorMapping` single owner) | T-02, T-10 tests; T-12 uses the mapping only |
+| F-09 id overflow | T-12 (catch `NumberFormatException`, non-positive, to 404) | T-12 test; T-16 |
+
+All nine findings are "Mitigated in design" and become "Resolved" only after their tasks are implemented and verified at Stage 7.
+
+### Risks
+
+| Risk | Handling in plan |
+|---|---|
+| R4: pinned versions unconfirmed online | T-01 acceptance requires resolution check; failure stops work and goes to the user. T-01 is first so nothing is built on an unresolved version. |
+| R2: `jdk.httpserver` availability | T-01 smoke test asserts the class loads on the user's JDK. |
+| R1: `localhost` resolving to `::1` | Recorded in T-19. |
+| R5: Ctrl+C stops `exec:java` | Documented in T-18. |
+| R6: browser compatibility not automatable | T-19 manual check, recorded. |
+| `HttpClient` restricts setting the `Host` header | T-16 uses a raw `Socket` for Host cases if needed. |
+| Timing test flakiness (NFR-05) | T-17 uses a warm-up and a 1 s bound that is about 10x the expected cost; documented. |
+| Scope creep in T-12 and T-13 (largest tasks) | If either exceeds one reviewable unit, the implementation agent splits it (for example router vs. handlers) and flags the change to the user before proceeding. |
+
+## 6. Requirements Coverage
+
+| Requirement | Planned tasks | Coverage description |
+|---|---|---|
+| FR-01 Add a book | T-02, T-08, T-12, T-14 | Types and service add logic, POST route, end-to-end for all three statuses |
+| FR-02 Mandatory fields | T-04, T-08, T-09, T-12, T-14 | Blank/whitespace validation, field-named messages rendered, tested end to end |
+| FR-03 200-char limit | T-04, T-08, T-14 | Code-point boundary 200/201 at validator, service and HTTP |
+| FR-04 Status validation, default | T-02, T-04, T-08, T-12, T-14 | Strict token parse, default To Read, invalid rejected, data unchanged |
+| FR-05 Duplicate rejection | T-04, T-08, T-14, T-16 | Normalized key, check under lock, concurrent duplicate test |
+| FR-06 Dashboard, order, empty state | T-08, T-09, T-12, T-14 | Snapshot in insertion order, renderer table and empty state |
+| FR-07 Update status | T-08, T-12, T-14, T-16 | 9 transitions, unknown/overflow id gives 404, in-place update |
+| FR-08 Persistence across restarts | T-05, T-06, T-07, T-08, T-15 | Codec, load, atomic save, restart tests with order preserved |
+| FR-09 Start command, port, port-in-use | T-01, T-03, T-12, T-13, T-15, T-18, T-19 | pom exec/jar config, configurable port, bind-first startup, README and manual verification |
+| FR-10 Feedback | T-02, T-09, T-10, T-12, T-14, T-16 | Uniform `AppError` envelope, flash allow-list, error region, status mapping |
+| FR-11 Refuse to start on bad storage | T-05, T-06, T-13, T-15 | Strict load rules, probe, no write on failure, exit code 1, bytes-unchanged tests; missing file OK |
+| NFR-01 Java 17 and Maven | T-01, T-18 | `release` 17, Maven build, smoke test, README prerequisites |
+| NFR-02 Loopback only, no login | T-03, T-10, T-11, T-12, T-13, T-15, T-16 | Fixed 127.0.0.1 bind, Host/Origin guard, bounded body, binding test |
+| NFR-03 Data reliability | T-04, T-05, T-06, T-07, T-08, T-11, T-15, T-16 | Strict load, atomic save with retry, persist-before-commit, control-char rejection, repeated restart tests |
+| NFR-04 Browser support, clean UI | T-09, T-14, T-19 | Plain HTML/CSS no JS, markup assertions, manual Chrome/Edge/Firefox check |
+| NFR-05 1,000 books under 1 s | T-07, T-08, T-09, T-17 | Snapshot reads, full-file rewrite cost, timed test at 1,000 books |
+| NFR-06 Test isolation | T-03, T-06, T-07, T-13, T-14, T-17 | Explicit `AppConfig` and `@TempDir`, injectable seams, isolation guard test |
+
+**Coverage: 11 of 11 FRs and 6 of 6 NFRs mapped to at least one task (100%).** All nine design-review findings are mapped in section 5.
+
+## 7. Approval Gate
+
+- **Current status: Approved.** Ready for Implementation.
+- Gate conditions: requirements coverage 100% (met in plan), no forward or circular dependencies (verified), every design-review finding mapped (met).
+- Approved by: the user. Date: 2026-12-13.
+
+## 8. Implementation Notes
+
+_(The implementation agent appends per-task notes, resolved versions and any flagged corrections here. Task order must not change without flagging it to the user.)_

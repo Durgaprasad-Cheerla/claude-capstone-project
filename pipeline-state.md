@@ -17,8 +17,8 @@ for traceability instead of deleting them.
 | 1 | Requirements | Done | `requirements.md` | Yes | 2026-12-13 |
 | 2 | Architecture | Done | `architecture.md` | Yes | 2026-12-13 |
 | 3 | Design Review | Done | `design-review.md` | Yes | 2026-12-13 |
-| 4 | Implementation Planning | Not Started | `impl-plan.md` | No | |
-| 5 | Implementation | Not Started | source + tests | No | |
+| 4 | Implementation Planning | Done | `impl-plan.md` | Yes | 2026-12-13 |
+| 5 | Implementation | In Progress | source + tests | No | |
 | 6 | Review | Not Started | `code-review.md` | No | |
 | 7 | Verify | Not Started | `verification-report.md` | No | |
 | 8 | PR | Not Started | CHANGELOG entry + PR | No | |
