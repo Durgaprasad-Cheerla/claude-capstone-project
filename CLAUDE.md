@@ -62,6 +62,8 @@ approval, and only then updates `pipeline-state.md`, commits the file, and unloc
 ## Git conventions
 
 - Default/base branch is **`master`** (remote: `origin`). All PRs target `master`; never assume `main`.
+- The pipeline creates/switches to `feature/<slug>` at Stage 1 (after you confirm the name) and a
+  hook blocks commits on `master` while a run is active.
 - Do implementation work on a feature branch and open the PR from it into `master`.
 
 ## Core rules (see `standards/AGENT_PROTOCOL.md` for full text)

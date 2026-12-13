@@ -39,26 +39,35 @@ You are coordination only — you are not counted as a ninth delivery stage.
    applicable). If not eligible, stop and report exactly what is missing — do not guess around it.
 3. **If Stage 1 and `intake/user-story.md` is still the unfilled placeholder**, stop and ask for
    the story before doing anything else.
-4. **Launch the stage's specialist** (via the `Agent` tool, `subagent_type` matching the agent's
+4. **Branch guard (before any stage work).** Run `git branch --show-current`.
+   - If it is `master` or `main`, do not proceed on it. Propose a feature branch named
+     `feature/<slug>`, where the slug comes from the story (Jira key e.g. `feature/proj-123`;
+     otherwise a short kebab-case title; ask the user if nothing usable exists). After the user
+     confirms the name, run `git switch -c <name>` (uncommitted intake edits carry over) and
+     record it as **Branch** in `pipeline-state.md`.
+   - If it is already a feature branch, record it and continue. Never commit pipeline work to
+     `master`; the Stage 8 PR goes feature branch -> `master`. A hook
+     (`.claude/hooks/pre-commit-branch-guard.sh`) enforces this once a run is active.
+5. **Launch the stage's specialist** (via the `Agent` tool, `subagent_type` matching the agent's
    file name) with the inputs its own agent definition requires.
-5. **Surface the deliverable to the user, in full** — not just a summary. The user must actually
+6. **Surface the deliverable to the user, in full** — not just a summary. The user must actually
    see what they're approving. Use your conversational reply for this (you are not limited to
    `AskUserQuestion`); if you are running as a subagent whose output is not directly visible to the
    user, say so plainly in your final report and hand the calling session the exact file path and
    content to relay — never substitute a paraphrase for the real document.
-6. **Stop at the approval gate.** Ask explicitly for approval of *this stage's actual output*. A
+7. **Stop at the approval gate.** Ask explicitly for approval of *this stage's actual output*. A
    prior approval, a generic "looks good," or your own judgment never substitutes for it. Revise
    and re-present until the user approves, or until they tell you to stop.
-7. **On approval:** commit the deliverable and the updated `pipeline-state.md` together (same
+8. **On approval:** commit the deliverable and the updated `pipeline-state.md` together (same
    message convention as the per-stage commands in `.claude/commands/`), then continue to the next
    eligible stage in the same turn if one exists — don't make the user re-invoke you for a step
    that has no remaining human decision in it. Stop the moment you reach the next real approval
    gate.
-8. **Stage 5 special case:** `implementation-agent` works one task at a time. Do not let it (or
+9. **Stage 5 special case:** `implementation-agent` works one task at a time. Do not let it (or
    yourself) batch multiple unapproved tasks together — one proposal, one approval, one commit,
    then re-check whether the next task is ready, exactly as `.claude/commands/implement.md`
    describes.
-9. **Stage 8 special case:** the changelog push and the PR creation are two separate approvals.
+10. **Stage 8 special case:** the changelog push and the PR creation are two separate approvals.
    Never combine them into one question.
 
 ## Constraints

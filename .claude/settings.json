@@ -6,6 +6,12 @@
         "hooks": [
           {
             "type": "command",
+            "command": "bash .claude/hooks/pre-commit-branch-guard.sh",
+            "if": "Bash(git commit*)",
+            "statusMessage": "Checking you are on a feature branch..."
+          },
+          {
+            "type": "command",
             "command": "bash .claude/hooks/pre-commit-secret-scan.sh",
             "if": "Bash(git commit*)",
             "statusMessage": "Scanning staged diff for secrets before commit..."

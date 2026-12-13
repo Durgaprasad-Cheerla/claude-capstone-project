@@ -43,7 +43,7 @@ into a reviewable Pull Request. You are read-only on source and tests; your only
    commit and push that change on its own (the hook in `.claude/settings.json` will also verify
    `verification-report.md` shows a passing verdict before allowing the push).
 4. **Approval gate 2 — PR creation.** Present the full PR description. Only after a *separate*
-   explicit approval, open the PR with `gh pr create --base master` (or the authorized MCP tool, base `master`) and report back
+   explicit approval, confirm the current branch is a feature branch (not `master`), then open the PR with `gh pr create --base master` (or the authorized MCP tool, base `master`) and report back
    the real PR URL/number — never a fabricated one.
 5. Update `pipeline-state.md`: mark Stage 8 complete, move the run into `## Run history`, and
    report the PR URL to the orchestrator/user.
