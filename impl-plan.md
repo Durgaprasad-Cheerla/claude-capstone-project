@@ -89,7 +89,7 @@ No cycles; every dependency points to a lower-numbered task.
 | T-01 | Maven build setup, pinned versions, smoke test | None | [x] Done |
 | T-02 | Domain types (`ReadingStatus`, `Book`, `AppError`, `FieldError`, `Result`) | T-01 | [x] Done |
 | T-03 | `AppConfig` and `ConfigException` | T-01 | [x] Done |
-| T-04 | `BookValidator` | T-02 | [ ] Open |
+| T-04 | `BookValidator` | T-02 | [x] Done |
 | T-05 | `BookStore` interface, `StorageException`, `LoadResult`, strict file codec | T-02, T-04 | [ ] Open |
 | T-06 | `FileBookStore`: instance lock, writability probe, strict load | T-05 | [ ] Open |
 | T-07 | `FileBookStore.save`: atomic replace, retry, `FileMover` seam | T-06 | [ ] Open |
@@ -153,7 +153,8 @@ Paths: production `src/main/java/com/readingshelf/...`, tests `src/test/java/com
 - **Acceptance criteria:** precedence property > env > default verified; port 0 accepted only by the explicit constructor path (not by `fromEnvironment`); ports 0, 65536, "abc", blank rejected by `fromEnvironment`; relative `books.dat` becomes absolute with non-null parent (F-07); the explicit constructor reads no property or env; tests pass.
 
 ### T-04 BookValidator
-- **Status:** [ ] Open
+- **Status:** [x] Done (2026-12-13)
+- **Implementation note:** Created in `src/main/java/com/readingshelf/service/`: `ValidationResult` (record `title, author, status, errors`; `List.copyOf` in the compact constructor; `isValid()`), `BookValidator` (final, private constructor, static pure functions; `MAX_LENGTH = 200`, `STATUS_MESSAGE`, `validate(title, author, status)`, `duplicateKey(title, author)`). Rules as approved: strip first (null becomes ""), required, then control character/unpaired surrogate check (before length), then code-point length over 200; at most one error per field, ordered title, author, status; status null/"" becomes `TO_READ`, otherwise strict `ReadingStatus.parse` (status is null in the result when invalid). Leading/trailing control whitespace is stripped and accepted; control characters in the middle are rejected. No update-path status check (left to T-08). Tests: `BookValidatorTest`, 31 methods, 51 executions with parameterized cases expanded. `mvn -B clean verify`: BUILD SUCCESS, Tests run: 98, Failures: 0, Errors: 0, Skipped: 0 (47 prior + 51 new). No deviations from the plan; no pom change.
 - **Description:** Pure validation and normalization: strip, required, max 200 code points (200 ok, 201 rejected), reject ISO control characters and unpaired surrogates with the fixed messages, status default (null/empty to `TO_READ`) and allow-list, duplicate key (`strip` + `toLowerCase(Locale.ROOT)` for title and author). Collects all field errors at once. Total: never throws, including on null.
 - **Dependencies / Blocked by:** T-02.
 - **Requirement IDs:** FR-02, FR-03, FR-04, FR-05 (key), NFR-03 (control chars).
