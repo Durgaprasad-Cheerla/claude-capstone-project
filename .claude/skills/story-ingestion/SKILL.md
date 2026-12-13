@@ -7,20 +7,26 @@ description: How to ingest a user story from Jira, Confluence, or pasted text wh
 
 ## Procedure
 
-1. Read `intake/user-story.md`. Classify the input as exactly one of:
-   - **Jira reference** (ticket ID like `PROJ-123`, or a Jira URL)
-   - **Confluence reference** (a Confluence page URL)
-   - **Pasted text** (the story and acceptance criteria typed/pasted directly)
-2. **Jira/Confluence reference:** use an authenticated Jira/Confluence MCP tool if one is
-   configured and available in this workspace. Fetch the ticket/page, and record:
+1. Read `intake/user-story.md`. Its `Input type:` field must be exactly one of `jira`,
+   `confluence`, or `text`. If it is `Not Found`, missing, or the matching section's fields are
+   still `Not Found`, stop and ask the user to fill it in. Use only the section matching the
+   declared type.
+   - `jira` -> read **Issue key or URL** (and the linked-issues option)
+   - `confluence` -> read **Page URL or page ID** (and the child-pages option)
+   - `text` -> read the content between `STORY-TEXT-BEGIN` and `STORY-TEXT-END`
+2. **jira / confluence:** use the Atlassian MCP server (`atlassian`, declared in `.mcp.json`,
+   tools prefixed `mcp__atlassian__`). Typical calls: get a Jira issue by key, get a Confluence
+   page by ID/URL, and fetch linked issues or child pages only if the intake file says `yes`.
+   Fetch the ticket/page, and record:
    - Source type (`Jira issue` / `Confluence page`)
    - Source ID/URL
    - Fetch date (today)
    - Title and status at fetch time
    - Full story text and every acceptance criterion as given
    - Any linked references the ticket/page names
-   If no MCP tool is available or authenticated, say so plainly and ask the user to paste the
-   content instead — do not fabricate ticket content.
+   If the Atlassian MCP server is unavailable or not authenticated, tell the user to run `/mcp`
+   and log in to `atlassian` (or switch the intake to `Input type: text` and paste the content).
+   Do not fabricate ticket content.
 3. **Pasted text:** record:
    - Source type: `User-provided pasted content`
    - Date supplied

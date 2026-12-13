@@ -58,8 +58,8 @@ preserved without hardcoding the stack itself.
   MCP tool when one is configured.
 - Claude Code (agents, skills, commands, hooks) as the sole driver of this SDLC.
 - Mermaid for architecture/sequence diagrams in Markdown.
-- Jira/Confluence MCP tools, when configured and authenticated, for the `requirements-agent` to
-  fetch a referenced ticket/page; otherwise pasted story text is a fully supported input.
+- The Atlassian remote MCP server (`.mcp.json`, OAuth via `/mcp`), when authenticated, for the
+  `requirements-agent` to fetch a referenced Jira issue/Confluence page (read-only); otherwise pasted story text is a fully supported input.
 
 ## Decision Log
 

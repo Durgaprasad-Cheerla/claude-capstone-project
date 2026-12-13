@@ -1,18 +1,50 @@
 # User Story Intake
 
-This file is the dynamic input for the pipeline's current run. Replace this placeholder with
-**one** of the following before running `/requirements`:
+Dynamic input for the current pipeline run. Fill in **exactly one** input type below, delete the
+other two sections' content (or leave them as `Not Found`), then run `/requirements` or
+`/orchestrate`.
 
-1. **A Jira reference** — ticket ID (e.g. `PROJ-123`) or full ticket URL. The `requirements-agent`
-   will use an authenticated Jira MCP tool if one is configured in this workspace; otherwise it
-   will ask you to paste the ticket content instead.
-2. **A Confluence reference** — page URL, same MCP-or-paste rule as above.
-3. **Pasted story text** — the raw user story and acceptance criteria, pasted directly below. This
-   is the simplest path and needs no MCP/tool configuration.
-
-Whatever you provide, keep the provenance visible (ticket ID/URL, or "pasted by user on
-<date>") — the Requirements agent records it in `requirements.md` and must not invent a source.
+**Input type:** `Not Found`  <!-- set to exactly one of: jira | confluence | text -->
 
 ---
 
-_Not Found — no story has been supplied yet. Replace this section and run `/requirements`._
+## Option 1 — Jira (`Input type: jira`)
+
+Fetched via the Atlassian MCP server (see "Atlassian setup" below).
+
+- **Issue key or URL:** `Not Found`  <!-- e.g. PROJ-123 or https://<site>.atlassian.net/browse/PROJ-123 -->
+- **Also pull linked issues / epic?** `no`  <!-- yes | no -->
+
+## Option 2 — Confluence (`Input type: confluence`)
+
+Fetched via the Atlassian MCP server.
+
+- **Page URL or page ID:** `Not Found`  <!-- e.g. https://<site>.atlassian.net/wiki/spaces/ABC/pages/12345 -->
+- **Also pull child pages?** `no`  <!-- yes | no -->
+
+## Option 3 — Pasted text (`Input type: text`)
+
+No tooling needed. Paste the story and its acceptance criteria below the marker.
+
+- **Pasted by / date:** `Not Found`  <!-- the agent records this as provenance; never invented -->
+
+<!-- STORY-TEXT-BEGIN -->
+
+_Not Found_
+
+<!-- STORY-TEXT-END -->
+
+---
+
+## Atlassian setup (one-time, only for Jira/Confluence input)
+
+1. The repo ships `.mcp.json` declaring the official Atlassian remote MCP server.
+2. In Claude Code run `/mcp`, select `atlassian`, and complete the browser OAuth login.
+3. No API token is ever stored in this repo. If the server is not authenticated, the
+   requirements agent stops and asks you to paste the content instead.
+
+## Rules
+
+- One run = one story from one source. Never mix sources.
+- Provenance (issue key/URL, page URL, or "pasted by user on <date>") is recorded verbatim in
+  `requirements.md`; nothing about the source is invented.
