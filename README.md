@@ -18,6 +18,8 @@ From the repository root, either run it through Maven:
 mvn compile exec:java
 ```
 
+`mvn compile exec:java` is the same as the `mvn exec:java` named in the requirements; the `compile` goal is included so it also works on a fresh checkout where nothing is built yet.
+
 or build the jar and run that:
 
 ```text

@@ -19,8 +19,8 @@ for traceability instead of deleting them.
 | 3 | Design Review | Done | `design-review.md` | Yes | 2026-12-13 |
 | 4 | Implementation Planning | Done | `impl-plan.md` | Yes | 2026-12-13 |
 | 5 | Implementation | Done | source + tests | Yes | 2026-12-13 |
-| 6 | Review | In Progress | `code-review.md` | No | |
-| 7 | Verify | Not Started | `verification-report.md` | No | |
+| 6 | Review | Done | `code-review.md` | Yes | 2026-12-13 |
+| 7 | Verify | In Progress | `verification-report.md` | No | |
 | 8 | PR | Not Started | CHANGELOG entry + PR | No | |
 
 **Blockers:** None.
