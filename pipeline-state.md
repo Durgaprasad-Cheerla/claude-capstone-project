@@ -21,10 +21,10 @@ for traceability instead of deleting them.
 | 5 | Implementation | Done | source + tests | Yes | 2026-12-13 |
 | 6 | Review | Done | `code-review.md` | Yes | 2026-12-13 |
 | 7 | Verify | Done | `verification-report.md` | Yes (with accepted exceptions E-1..E-6) | 2026-12-13 |
-| 8 | PR | In Progress | CHANGELOG entry + PR | No | |
+| 8 | PR | Done | CHANGELOG entry + PR #2 | Yes (changelog push, PR creation) | 2026-12-13 |
 
 **Blockers:** None.
 
 ## Run history
 
-_No completed runs yet._
+- **SCRUM-193 Personal Reading Shelf Manager** — completed 2026-12-13, branch `feature/claude-capstone-project`, PR https://github.com/Durgaprasad-Cheerla/claude-capstone-project/pull/2 (base `master`). All 8 stages approved; Stage 7 verdict `Passed (with accepted exceptions E-1..E-6)`; 815 tests passing on JDK 18.0.1.1 and JDK 17.0.12.
