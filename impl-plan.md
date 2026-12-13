@@ -87,7 +87,7 @@ No cycles; every dependency points to a lower-numbered task.
 | Task ID | Description | Depends on | Status |
 |---|---|---|---|
 | T-01 | Maven build setup, pinned versions, smoke test | None | [x] Done |
-| T-02 | Domain types (`ReadingStatus`, `Book`, `AppError`, `FieldError`, `Result`) | T-01 | [ ] Open |
+| T-02 | Domain types (`ReadingStatus`, `Book`, `AppError`, `FieldError`, `Result`) | T-01 | [x] Done |
 | T-03 | `AppConfig` and `ConfigException` | T-01 | [ ] Open |
 | T-04 | `BookValidator` | T-02 | [ ] Open |
 | T-05 | `BookStore` interface, `StorageException`, `LoadResult`, strict file codec | T-02, T-04 | [ ] Open |
@@ -129,7 +129,8 @@ Paths: production `src/main/java/com/readingshelf/...`, tests `src/test/java/com
   - No runtime dependency exists in the pom.
 
 ### T-02 Domain types
-- **Status:** [ ] Open
+- **Status:** [x] Done (2026-12-13)
+- **Implementation note:** Created in `src/main/java/com/readingshelf/domain/`: `ReadingStatus`, `Book`, `FieldError`, `ErrorCode` (11 codes, no HTTP status), `AppError` (defensive `List.copyOf`, null list becomes empty, `of(code, message)` factory), `Result` (sealed interface with `Success`/`Failure` records). Tests in `src/test/java/com/readingshelf/domain/`: `ReadingStatusTest` (6), `ResultTest` (6), `AppErrorTest` (9, also covers `Book` and `FieldError` null-rejection and immutability). `mvn -B clean verify`: BUILD SUCCESS, Tests run: 23, Failures: 0, Errors: 0, Skipped: 0 (2 BuildSmokeTest + 21 new). Approved deviations: `ReadingStatus.parse` returns `Optional<ReadingStatus>`; extra `AppErrorTest` file added. Note: an initial pattern-matching `switch` test failed to compile on release 17 (preview feature), so it was replaced with a sealed/instanceof test; no production impact.
 - **Description:** Immutable domain types in `com.readingshelf.domain`: `ReadingStatus` (`TO_READ`, `READING`, `FINISHED`; labels "To Read", "Reading", "Finished"; strict token parse returning empty/null for unknown), `Book` record, `FieldError(field, message)`, `AppError(code, message, fieldErrors)` with the error-code enum (all 11 codes from architecture section 5; no HTTP status here, F-08), and `Result<T>` (success or `AppError`).
 - **Dependencies / Blocked by:** T-01.
 - **Requirement IDs:** FR-04, FR-10 (shared envelope), FR-01.
