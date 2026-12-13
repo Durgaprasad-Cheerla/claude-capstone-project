@@ -94,7 +94,7 @@ No cycles; every dependency points to a lower-numbered task.
 | T-06 | `FileBookStore`: instance lock, writability probe, strict load | T-05 | [x] Done |
 | T-07 | `FileBookStore.save`: atomic replace, retry, `FileMover` seam | T-06 | [x] Done |
 | T-08 | `BookService`: rules, persist-before-commit, volatile snapshot | T-04, T-05 | [x] Done |
-| T-09 | `HtmlRenderer` | T-02 | [ ] Open |
+| T-09 | `HtmlRenderer` | T-02 | [x] Done |
 | T-10 | `RequestGuard` and `HttpErrorMapping` (code to status, headers) | T-02 | [ ] Open |
 | T-11 | `FormBodyReader`: bounded read, strict UTF-8, form parsing | T-10 | [ ] Open |
 | T-12 | `Router`, handlers, `WebServer` (bind, start, stop) | T-08, T-09, T-10, T-11 | [ ] Open |
@@ -213,7 +213,8 @@ Paths: production `src/main/java/com/readingshelf/...`, tests `src/test/java/com
 - **Acceptance criteria:** add with each status; default status; every validation and duplicate case; insertion order kept; all 9 status transitions change only the targeted book and keep its position; unknown id gives `BOOK_NOT_FOUND`; failing store yields `STORAGE_WRITE_FAILED` and `list()` and `nextId` unchanged (persist-before-commit); concurrent identical adds from many threads yield exactly one book; `list()` snapshot is immutable and is readable while a save is blocked (F-06); tests pass.
 
 ### T-09 HtmlRenderer
-- **Status:** [ ] Open
+- **Status:** [x] Done (2026-12-13)
+- **Implementation note:** Created `web/HtmlRenderer.java` (final, private ctor, static `render(List<Book>)` and `render(List<Book>, AppError, String flashCode, FormValues)`, nested record `FormValues(title, author, status)`) and `HtmlRendererTest`. Single `esc(String)` (`& < > " '`, null to empty) used for all dynamic text and attributes (titles, authors, error message, field errors, form values, aria-label, data-error-code, data-field). Flash allow-list is exactly `"added"` / `"updated"` with fixed text; error region renders before flash. Approved choices: no `required` attribute (only `maxlength="200"`), `aria-invalid="true"` on title/author inputs only when a field error names them, row select `aria-label="Status for {escaped title}"`. Repopulated status uses `ReadingStatus.parse`, falling back to To Read. One inline `<style>` text block; no script, link, img, `@import`, `url(`, or http(s) strings. Tests: 40 executions (parameterized over payloads, statuses, flash codes, status tokens); 1,000-book render with warm-up asserts 1,000 rows under 1,000 ms. Two initial test-assertion mistakes fixed (the CSS selector `input[aria-invalid=true]` and legitimate `"><` sequences in markup tripped overly broad contains checks; assertions narrowed to `aria-invalid="true"` and `"><img`), no production change. `mvn -B clean verify`: BUILD SUCCESS, Tests run: 301, Failures: 0, Errors: 0, Skipped: 0 (261 prior + 40 new). No pom change, no deviations from the approved proposal.
 - **Description:** Pure renderer for the single page: header, flash region (`role="status" data-flash="added|updated"` from a fixed allow-list; unknown flash ignored), error region (`role="alert" data-error-code`, message plus field errors), add form (Title, Author, status select defaulting To Read, `maxlength` 200 hint, repopulated values), book table in given order with a per-row status select and "Update" button posting to `/books/{id}/status`, empty-state paragraph "Your shelf is empty. Add your first book above.", inline CSS, no JavaScript, no external assets. All dynamic values escaped (`& < > " '`).
 - **Dependencies / Blocked by:** T-02.
 - **Requirement IDs:** FR-06, FR-10, FR-02 (field names shown), NFR-04, NFR-05.
