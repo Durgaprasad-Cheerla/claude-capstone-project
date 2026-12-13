@@ -41,7 +41,8 @@ graph TD
     T09[T-09 HtmlRenderer]
     T10[T-10 RequestGuard + error mapping]
     T11[T-11 Form body reader]
-    T12[T-12 Router, handlers, WebServer]
+    T12a[T-12a Router + handlers, pure logic]
+    T12b[T-12b WebServer + JDK adapter + smoke test]
     T13[T-13 Application + Main]
     T14[T-14 Integration: core flows]
     T15[T-15 Integration: persistence and startup]
@@ -62,13 +63,15 @@ graph TD
     T02 --> T09
     T02 --> T10
     T10 --> T11
-    T08 --> T12
-    T09 --> T12
-    T10 --> T12
-    T11 --> T12
+    T08 --> T12a
+    T09 --> T12a
+    T10 --> T12a
+    T11 --> T12a
+    T12a --> T12b
     T03 --> T13
     T07 --> T13
-    T12 --> T13
+    T12a --> T13
+    T12b --> T13
     T13 --> T14
     T14 --> T15
     T14 --> T16
@@ -97,8 +100,9 @@ No cycles; every dependency points to a lower-numbered task.
 | T-09 | `HtmlRenderer` | T-02 | [x] Done |
 | T-10 | `RequestGuard` and `HttpErrorMapping` (code to status, headers) | T-02 | [x] Done |
 | T-11 | `FormBodyReader`: bounded read, strict UTF-8, form parsing | T-10 | [x] Done |
-| T-12 | `Router`, handlers, `WebServer` (bind, start, stop) | T-08, T-09, T-10, T-11 | [ ] Open |
-| T-13 | `Application`, `RunningApp`, `Main`: startup order, exit codes, shutdown | T-03, T-07, T-12 | [ ] Open |
+| T-12a | `Router` and handlers, pure logic, no sockets (split from T-12, user-approved 2026-12-13) | T-08, T-09, T-10, T-11 | [x] Done |
+| T-12b | `WebServer` and JDK `HttpServer` adapter, smoke test (split from T-12, user-approved 2026-12-13) | T-12a | [ ] Open |
+| T-13 | `Application`, `RunningApp`, `Main`: startup order, exit codes, shutdown | T-03, T-07, T-12a, T-12b | [ ] Open |
 | T-14 | Integration tests: core add/list/update flows, flash and error rendering | T-13 | [ ] Open |
 | T-15 | Integration tests: persistence, bad storage, port and instance conflicts | T-14 | [ ] Open |
 | T-16 | Integration tests: guard, hostile input, failing store, routing errors | T-14 | [ ] Open |
@@ -248,8 +252,24 @@ Paths: production `src/main/java/com/readingshelf/...`, tests `src/test/java/com
 - **New pinned dependencies:** None.
 - **Acceptance criteria:** well-formed multi-field body parsed (plus signs, `%C3%A9`, repeated keys defined as first-wins or documented); exactly 16384 bytes accepted, 16385 rejected even when no Content-Length is supplied; invalid UTF-8 byte sequence and `%ZZ`/truncated `%4` give `BAD_REQUEST`; empty body gives empty map; tests pass.
 
-### T-12 Router, handlers and WebServer
+### T-12 Router, handlers and WebServer (split into T-12a and T-12b)
+The user approved splitting T-12 on 2026-12-13 (the plan's scope-creep mitigation, section 6): **T-12a** is the pure router and handlers (no sockets), **T-12b** is the `WebServer` and JDK adapter plus smoke test. T-12b's acceptance criteria below are unchanged; items about routing, handlers and the catch-all are first proven in T-12a and re-checked end to end in T-12b.
+
+#### T-12a Router and handlers (pure logic)
+- **Status:** [x] Done (2026-12-13)
+- **Implementation note:** Created `web/WebRequest.java` (record: method, rawPath, rawQuery, headers, declaredContentLength, body), `web/WebResponse.java` (record plus `html`, `redirect` (303), `minimalServerError` (fixed plain-text 500) and `withHeader`; every factory includes `HttpErrorMapping.securityHeaders()`), `web/BookHandlers.java` (package-private `dashboard`, `addBook`, `updateStatus(rawId, body)`, `fail(error, form)`), `web/Router.java` (`Router(RequestGuard, BookService)`, `handle(WebRequest)`), and `RouterTest`. Order: guard first (no body read on failure), then exact case-sensitive routing on the raw undecoded path (`/`, `/books`, `^/books/([^/]+)/status$`; anything else 404 `ROUTE_NOT_FOUND`), then method check (405 with `Allow: GET` or `Allow: POST`; HEAD and other methods get 405 on known paths, 404 on unknown), then handler. Update path parses the id first (ASCII digits only, then `Long.parseLong`; overflow, 0 or non-digits give 404 `BOOK_NOT_FOUND` with no body read and no service call; leading zeros accepted) and only then reads the body. Dashboard flash comes from the raw query (first `msg` pair, literal key, no decoding; the renderer allow-lists). Add failures repopulate the raw untrimmed submitted values only for `VALIDATION_FAILED`, `DUPLICATE_BOOK`, `STORAGE_WRITE_FAILED`; body errors and update failures render a blank form. Catch-all catches `Exception` (not `Error`): generic 500 `INTERNAL_ERROR`, one `System.err` line `Request handling failed: <class name>` plus stack trace, no request content logged. If the error page itself cannot render, the fixed plain-text 500 is returned. Note: an empty id segment (`/books//status`) never matches the route pattern, so it is `ROUTE_NOT_FOUND`, not `BOOK_NOT_FOUND`. Tests: 105 executions in `RouterTest` (parameterized cases expanded the proposal's 45-55 estimate; no sockets, in-memory/failing/exploding store stubs). `mvn -B clean verify`: BUILD SUCCESS, Tests run: 583, Failures: 0, Errors: 0, Skipped: 0 (478 prior + 105 new). No pom change. Deviations: none beyond the user-approved split.
+- **Description:** Pure `Router` and `BookHandlers` as in the T-12 description below (routes, method checks, guard-first composition, id parse, flash, repopulation, catch-all), operating on `WebRequest`/`WebResponse` value types with no `HttpServer`.
+- **Dependencies / Blocked by:** T-08, T-09, T-10, T-11.
+- **Requirement IDs:** FR-01..FR-07, FR-10, NFR-02 (F-02, F-09).
+- **Production files:** `web/WebRequest.java`, `web/WebResponse.java`, `web/Router.java`, `web/BookHandlers.java`.
+- **Test files:** `web/RouterTest.java`.
+
+#### T-12b WebServer and JDK adapter
 - **Status:** [ ] Open
+- **Dependencies / Blocked by:** T-12a.
+- **Scope:** `web/WebServer.java` (bind, start, `stop(2)`, `boundPort()`, fixed pool of 4) adapting `HttpServer` exchanges to `WebRequest`/`WebResponse`, and `web/WebServerTest.java`. Acceptance criteria: those of the original T-12 below (unchanged).
+
+#### Original T-12 description (applies to T-12a and T-12b together)
 - **Description:** `WebServer` creating and binding `HttpServer` to `127.0.0.1:<port>` (fixed pool of 4 threads) without starting, `start()`, `stop(2)`, `boundPort()`. `Router` with exact-match routes: `GET /`, `POST /books`, `POST /books/{id}/status`, other path `ROUTE_NOT_FOUND` 404, wrong method `METHOD_NOT_ALLOWED` 405 with `Allow`. Handlers apply guard, read the form, call `BookService`, render success as `303` to `/?msg=added|updated` and failures as the dashboard with the mapped status, current books and repopulated form. Id parse catches `NumberFormatException`/non-positive and maps to `BOOK_NOT_FOUND` (F-09). Catch-all gives `INTERNAL_ERROR` 500 with generic text, details to console only; every response carries the security headers; the server survives any request failure.
 - **Dependencies / Blocked by:** T-08, T-09, T-10, T-11.
 - **Requirement IDs:** FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, FR-09, FR-10, NFR-02.
@@ -262,7 +282,7 @@ Paths: production `src/main/java/com/readingshelf/...`, tests `src/test/java/com
 ### T-13 Application, RunningApp and Main
 - **Status:** [ ] Open
 - **Description:** `Application.start(AppConfig)` and `Application.start(AppConfig, BookStore)` implementing the F-01 startup order: (1) config, (2) create and bind server without starting (`BindException` gives exit-code-2 failure naming the port and how to change it), (3) `BookStore.load()` (lock, probe, load), (4) create `BookService`, (5) `server.start()`, (6) print "Reading Shelf running at http://localhost:<port>/" and the data file path. On any step 3-4 failure close the bound socket (and store) before returning the failure; never print the running line unless started. `RunningApp` exposes bound port and `close()` = `server.stop(2)` then `BookStore.close()` (F-06). `Main`: `AppConfig.fromEnvironment()`, exit codes 0/1/2/3/4 per architecture, single-line messages (no stack traces for expected failures), shutdown hook calling `close()`, blocks until shutdown. Failures are surfaced as a typed result or exception carrying the exit code so tests can assert without `System.exit`.
-- **Dependencies / Blocked by:** T-03, T-07, T-12.
+- **Dependencies / Blocked by:** T-03, T-07, T-12a, T-12b.
 - **Requirement IDs:** FR-09, FR-11, FR-08, NFR-02, NFR-06, NFR-03.
 - **Architecture components:** C1.
 - **Production files:** `Application.java`, `RunningApp.java`, `StartupException.java` (exit code carrier), `Main.java`.
@@ -352,8 +372,9 @@ Paths: production `src/main/java/com/readingshelf/...`, tests `src/test/java/com
 | T-09 | T-02 |
 | T-10 | T-02 |
 | T-11 | T-10 |
-| T-12 | T-08, T-09, T-10, T-11 |
-| T-13 | T-03, T-07, T-12 |
+| T-12a | T-08, T-09, T-10, T-11 |
+| T-12b | T-12a |
+| T-13 | T-03, T-07, T-12a, T-12b |
 | T-14 | T-13 |
 | T-15 | T-14 |
 | T-16 | T-14 |
