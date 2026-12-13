@@ -4,7 +4,7 @@ Dynamic input for the current pipeline run. Fill in **exactly one** input type b
 the other sections as `Not Found`, then run `/requirements` or
 `/orchestrate`.
 
-**Input type:** `Not Found`  <!-- set to exactly one of: jira | confluence | word | text -->
+**Input type:** `jira`  <!-- set to exactly one of: jira | confluence | word | text -->
 
 ---
 
@@ -12,7 +12,7 @@ the other sections as `Not Found`, then run `/requirements` or
 
 Fetched via the Atlassian MCP server (see "Atlassian setup" below).
 
-- **Issue key or URL:** `Not Found`  <!-- e.g. PROJ-123 or https://<site>.atlassian.net/browse/PROJ-123 -->
+- **Issue key or URL:** `SCRUM-193`  <!-- e.g. PROJ-123 or https://<site>.atlassian.net/browse/PROJ-123 -->
 - **Also pull linked issues / epic?** `no`  <!-- yes | no -->
 
 ## Option 2 — Confluence (`Input type: confluence`)
@@ -49,12 +49,12 @@ _Not Found_
 Leave everything as `None` to let the architecture agent choose the stack per
 `standards/TechStack.md`. Anything you fill in is recorded in `requirements.md` and binds Stage 2.
 
-- **Strictness:** `None`  <!-- None | preferred | mandated -->
+- **Strictness:** `mandated`  <!-- None | preferred | mandated -->
   - `preferred` — architecture should use it unless it has a concrete reason not to, and must
     explain any deviation to you for approval.
   - `mandated` — architecture must use it; if it cannot meet a requirement, it stops and asks you.
-- **Language / runtime:** `None`  <!-- e.g. Java 17 -->
-- **Build tool:** `None`  <!-- e.g. Maven 3.8.6 (the agents then create pom.xml in the build-setup task) -->
+- **Language / runtime:** `Java 17`  <!-- e.g. Java 17 -->
+- **Build tool:** `Maven`  <!-- e.g. Maven 3.8.6 (the agents then create pom.xml in the build-setup task) -->
 - **Frameworks / libraries:** `None`  <!-- e.g. Spring Boot, JUnit 5 -->
 - **Other constraints:** `None`  <!-- e.g. must run on Windows, no external database -->
 

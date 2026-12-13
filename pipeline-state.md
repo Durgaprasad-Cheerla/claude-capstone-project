@@ -7,14 +7,14 @@ for traceability instead of deleting them.
 
 ## Current run
 
-- **Story reference:** _Not Found — no story supplied yet._
-- **Story source:** _Not Found_
-- **Branch:** _Not Found_
-- **Started:** _Not Found_
+- **Story reference:** SCRUM-193 — Personal Reading Shelf Manager
+- **Story source:** Jira (https://durgaprasad675106.atlassian.net/browse/SCRUM-193)
+- **Branch:** feature/claude-capstone-project
+- **Started:** 2026-12-13
 
 | # | Stage | Status | Deliverable | Approved by user? | Date |
 |---|---|---|---|---|---|
-| 1 | Requirements | Not Started | `requirements.md` | No | |
+| 1 | Requirements | Done | `requirements.md` | Yes | 2026-12-13 |
 | 2 | Architecture | Not Started | `architecture.md` | No | |
 | 3 | Design Review | Not Started | `design-review.md` | No | |
 | 4 | Implementation Planning | Not Started | `impl-plan.md` | No | |
