@@ -108,7 +108,7 @@ No cycles; every dependency points to a lower-numbered task.
 | T-16 | Integration tests: guard, hostile input, failing store, routing errors | T-14 | [x] Done |
 | T-17 | Performance test (1,000 books) and test-isolation guard | T-14 | [x] Done |
 | T-18 | README and packaging/start-command verification | T-13, T-17 | [x] Done |
-| T-19 | Manual smoke check in Chrome, Edge, Firefox (record results) | T-15, T-16, T-18 | [ ] Open |
+| T-19 | Manual smoke check in Chrome, Edge, Firefox (record results) | T-15, T-16, T-18 | [x] Done 2026-12-13 (browser evidence user-reported) |
 
 Immediately startable: **T-01** only. After T-01 is Done, T-02 and T-03 can start in parallel.
 
@@ -358,7 +358,7 @@ The user approved splitting T-12 on 2026-12-13 (the plan's scope-creep mitigatio
 - **Acceptance criteria:** both start commands verified and the observed output recorded; a second `java -jar` on the same port exits with the port message and code 2; README commands are copy-pasteable on Windows PowerShell and Unix shells; no secrets or local absolute paths in README.
 
 ### T-19 Manual smoke check (browsers)
-- **Status:** [ ] Open
+- **Status:** [x] Done 2026-12-13. Note: browser results are user-reported ("all pass in Chrome, edge and firefox"); browser versions and Ctrl+C details not supplied; agent-side prechecks recorded separately in "T-19 smoke check results".
 - **Description:** Checklist-driven manual run in current Chrome, Edge and Firefox on desktop: dashboard loads at `http://localhost:8080/` (and `localhost` resolving behavior, R1), add valid book, add blank/duplicate/201-char and see messages, change status including a backward move, restart and confirm persistence and order, start on an occupied port and see the message. Record results (browser versions, pass/fail, notes) in a "Smoke check results" section appended to this file. No production code changes; defects route back as new tasks flagged to the user.
 - **Dependencies / Blocked by:** T-15, T-16, T-18.
 - **Requirement IDs:** NFR-04, FR-06, FR-09, FR-10.
@@ -458,3 +458,100 @@ All nine findings are "Mitigated in design" and become "Resolved" only after the
 ## 8. Implementation Notes
 
 _(The implementation agent appends per-task notes, resolved versions and any flagged corrections here. Task order must not change without flagging it to the user.)_
+
+## T-19 smoke check results
+
+**Status: T-19 [x] Done, 2026-12-13. Browser evidence is user-reported, not agent-verified.** The browser tables below were not run by an agent; their entries come from the user's reply "all pass in Chrome, edge and firefox".
+
+Source: user message, 2026-12-13; no exceptions reported; versions and Ctrl+C details not supplied.
+
+**Environment:** Windows 11 Enterprise 10.0.26300, JDK 18.0.1.1 (build target is release 17), 2026-12-13. Browser versions: Chrome not supplied by user, Edge not supplied by user, Firefox not supplied by user.
+
+### Agent-side prechecks (not browser results)
+
+Jar `target/reading-shelf-1.0.0-SNAPSHOT.jar` (built 20:43, no source newer than the jar, so reused). Run on port 18481 with a temp data file.
+
+| Check | Observed |
+|---|---|
+| Start | `Reading Shelf running at http://localhost:18481/` and `Data file: ...\Temp\smoke-agent.dat` |
+| `GET /` | 200, `text/html; charset=utf-8`, CSP `default-src 'none'; style-src 'unsafe-inline'; form-action 'self'`, `Cache-control: no-store` |
+| Labels | `label for=title/author/status` match input ids; per-row selects have `aria-label="Status for <title>"` |
+| Live regions | Success flash is `<div role="status" data-flash="added">`; errors are `<div role="alert" data-error-code=...>` with a `field-errors` list. There is no explicit `aria-live`; the roles imply it |
+| Invalid input (blank title and author, POST) | 400 with `role=alert` "Please correct the highlighted fields." and both inputs `aria-invalid="true"`; form values are preserved |
+| Focus | No `autofocus`, no JS, no `tabindex`. Default browser focus order only. Focus ring comes from browser defaults (CSS does not remove `outline`) |
+| External URLs / script | 0 matches for external http(s) URLs, `<script>`, `<link>`, `<img>` |
+| Add via POST then flash | 303 then `GET /?msg=added` shows the flash and the row |
+| Exit 2 (same port, other file) | `Reading Shelf cannot start: Port 18481 is already in use...` exit=2 |
+| Exit 4 (same file, other port 18482) | `...data file is in use by another Reading Shelf instance (lock file: ...smoke-agent.dat.lock)...` exit=4 |
+| IPv4 `127.0.0.1:18481` | 200 |
+| IPv6 `[::1]:18481` | connection refused (expected: loopback bind is 127.0.0.1 only) |
+| Stop and cleanup | Stopped by PID with `taskkill /F`; no java process left; no LISTENING socket on 18481/18482/8081 (only TIME_WAIT); temp files `smoke-agent.dat*` removed; `~/.reading-shelf` absent before and after (real state untouched) |
+
+Observation for the user check: `localhost` may resolve to `::1` first. Browsers fall back to 127.0.0.1, but record any delay or failure under R1 below.
+
+### Checklist (user-reported results)
+
+| # | Step | Chrome | Edge | Firefox | Notes |
+|---|---|---|---|---|---|
+| 1 | Start app on 8081 with fresh temp file; open `http://localhost:8081/`; dashboard loads, empty-state shown | pass (user-reported) | pass (user-reported) | pass (user-reported) | |
+| 2 | Add a valid book (title, author, status); success flash and row appear | pass (user-reported) | pass (user-reported) | pass (user-reported) | |
+| 3 | Submit blank title/author; error message shown, fields highlighted | pass (user-reported) | pass (user-reported) | pass (user-reported) | |
+| 4 | Submit a duplicate (same title/author, different case/spacing); rejection message | pass (user-reported) | pass (user-reported) | pass (user-reported) | |
+| 5 | Submit a 201-character title; length message | pass (user-reported) | pass (user-reported) | pass (user-reported) | |
+| 6 | Change a status forward (To Read to Reading to Finished) | pass (user-reported) | pass (user-reported) | pass (user-reported) | |
+| 7 | Change a status backward (Finished to To Read) | pass (user-reported) | pass (user-reported) | pass (user-reported) | |
+| 8 | Stop and restart with the same file; books, statuses and order persist | pass (user-reported) | pass (user-reported) | pass (user-reported) | |
+| 9 | Start a second instance on the same port; port-in-use message, exit code 2 | pass (user-reported) | pass (user-reported) | pass (user-reported) | Browser-independent; record once |
+| 10 | Tab through the page: labels read, focus visible, flash/error readable | pass (user-reported) | pass (user-reported) | pass (user-reported) | Accessibility basics only |
+| 11 | Page looks clean: no layout breakage, no console errors | pass (user-reported) | pass (user-reported) | pass (user-reported) | |
+
+### Ctrl+C / stop behaviour (user-reported results)
+
+| Launch method | Ctrl+C once: app stopped? | Terminate batch job prompt answer (Y/N) | Exit code | Port freed | Leftover java |
+|---|---|---|---|---|---|
+| `java -jar` | pass (user-reported "all pass") | n/a | pass (user-reported "all pass"; code not supplied) | pass (user-reported "all pass") | pass (user-reported "all pass") |
+| `mvn compile exec:java` | pass (user-reported "all pass") | not supplied | pass (user-reported "all pass"; code not supplied) | pass (user-reported "all pass") | pass (user-reported "all pass") |
+
+The Maven "Terminate batch job (Y/N)?" prompt is documented behaviour unless the app or port survives.
+
+### R1 localhost / IPv6
+
+R1: none reported (user reported all pass; no exceptions).
+
+### Runbook (PowerShell, from the repository root)
+
+```powershell
+# 0. Build once
+mvn -B package -DskipTests
+
+# 1. Per browser (repeat with chrome, edge, firefox). Window A:
+$b = "chrome"
+Remove-Item "$env:TEMP\smoke-$b.dat*" -ErrorAction SilentlyContinue
+java "-Dshelf.port=8081" "-Dshelf.data=$env:TEMP\smoke-$b.dat" -jar target/reading-shelf-1.0.0-SNAPSHOT.jar
+# Window B / the browser: open http://localhost:8081/ and do checklist steps 1-7, 10, 11.
+
+# 2. Persistence (step 8): in window A press Ctrl+C once, wait for the prompt, then rerun the same java line.
+#    Reload the page and confirm books, statuses and order are unchanged.
+
+# 3. Port in use (step 9): with the app running in window A, in window B:
+java "-Dshelf.port=8081" "-Dshelf.data=$env:TEMP\smoke-other.dat" -jar target/reading-shelf-1.0.0-SNAPSHOT.jar
+$LASTEXITCODE    # expect 2
+
+# 4. Ctrl+C table, jar: with the app running press Ctrl+C once, then:
+$LASTEXITCODE
+Get-NetTCPConnection -LocalPort 8081 -State Listen -ErrorAction SilentlyContinue   # expect nothing
+Get-Process java -ErrorAction SilentlyContinue                                     # expect nothing
+
+# 5. Ctrl+C table, Maven: 
+mvn compile exec:java "-Dshelf.port=8081" "-Dshelf.data=$env:TEMP\smoke-mvn.dat"
+#    Press Ctrl+C once; if "Terminate batch job (Y/N)?" appears, answer Y and note it. Then repeat the three checks in step 4.
+
+# 6. If anything refuses to stop (README: taskkill /F is safe for the data):
+Get-Process java | Stop-Process -Force
+
+# 7. Cleanup
+Remove-Item "$env:TEMP\smoke-*.dat*" -ErrorAction SilentlyContinue
+Get-NetTCPConnection -LocalPort 8081 -State Listen -ErrorAction SilentlyContinue   # expect nothing
+```
+
+Use a different `$b` and a fresh data file for each browser; use the same file again only for the persistence step. Port 8081 is used so the real instance on 8080 and `~/.reading-shelf` are not touched.
