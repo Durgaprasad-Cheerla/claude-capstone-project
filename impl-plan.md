@@ -265,7 +265,12 @@ The user approved splitting T-12 on 2026-12-13 (the plan's scope-creep mitigatio
 - **Test files:** `web/RouterTest.java`.
 
 #### T-12b WebServer and JDK adapter
-- **Status:** [ ] Open
+- **Status:** [x] Done (2026-12-13)
+- **Implementation note:** Created `web/WebServer.java` (`bind(port)` binds 127.0.0.1 only without serving and lets `BindException` propagate; `start(BookService)` plus package-private `start(Function<WebRequest, WebResponse>)` test seam; `boundPort()`; idempotent `stop(int)`; `close()` = `stop(0)`; fixed daemon pool of 4; one catch-all `/` context adapting `HttpExchange` to `WebRequest`/`WebResponse`; strict `declaredContentLength`; handler failure logs class name and stack trace to stderr only, returns the fixed minimal 500, server stays up) and `web/WebServerTest.java` (34 executions, real server on port 0). `mvn -B clean verify`: BUILD SUCCESS, Tests run: 617, Failures: 0, Errors: 0, Skipped: 0 (583 prior + 34 new). No pom change. Deviations: none beyond the user-approved split and the user-approved Option A below.
+  - **JDK limitation, Option A (user-approved):** on JDK 18/Windows, `HttpServer.stop(0)` on a bound but never-started server does not release the port. For a never-started server, `stop`/`close` therefore calls `server.start()` with no contexts registered, then `stop(0)`, with a code comment explaining why. Started servers use `stop(delaySeconds)` as before.
+  - **Known limitation:** protocol errors the JDK rejects before dispatch (malformed request line, bad Content-Length syntax) are answered by the JDK and cannot carry our security headers.
+  - **Test coverage note:** `bind_isLoopbackOnly` is not strengthened; loopback-only binding is covered by code review because no bind address is exposed by the API.
+  - **T-13 responsibilities:** if `BookStore.load()` or `BookService` creation fails after `bind`, T-13 must `close()` the bound server (port freed, never started) before returning the failure; `RunningApp.close()` = `stop(2)` then `BookStore.close()`.
 - **Dependencies / Blocked by:** T-12a.
 - **Scope:** `web/WebServer.java` (bind, start, `stop(2)`, `boundPort()`, fixed pool of 4) adapting `HttpServer` exchanges to `WebRequest`/`WebResponse`, and `web/WebServerTest.java`. Acceptance criteria: those of the original T-12 below (unchanged).
 
