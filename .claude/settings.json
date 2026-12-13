@@ -6,27 +6,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/pre-commit-branch-guard.sh",
-            "if": "Bash(git commit*)",
-            "statusMessage": "Checking you are on a feature branch..."
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-commit-branch-guard.sh\"",
+            "statusMessage": "Checking branch guard..."
           },
           {
             "type": "command",
-            "command": "bash .claude/hooks/pre-commit-secret-scan.sh",
-            "if": "Bash(git commit*)",
-            "statusMessage": "Scanning staged diff for secrets before commit..."
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-commit-secret-scan.sh\"",
+            "statusMessage": "Scanning for secrets..."
           },
           {
             "type": "command",
-            "command": "bash .claude/hooks/pre-push-verification-gate.sh",
-            "if": "Bash(git push*)",
-            "statusMessage": "Checking verification-report.md before push..."
-          },
-          {
-            "type": "command",
-            "command": "bash .claude/hooks/pre-push-verification-gate.sh",
-            "if": "Bash(gh pr create*)",
-            "statusMessage": "Checking verification-report.md before PR creation..."
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-push-verification-gate.sh\"",
+            "statusMessage": "Checking verification gate..."
           }
         ]
       }

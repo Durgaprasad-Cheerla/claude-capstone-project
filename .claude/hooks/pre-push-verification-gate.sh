@@ -25,13 +25,13 @@ report="$repo_root/verification-report.md"
 if [ ! -f "$report" ]; then
   echo "BLOCKED (verification gate): verification-report.md not found at repo root." >&2
   echo "Run the /verify pipeline stage first and get an approved verification report before pushing or opening a PR." >&2
-  exit 1
+  exit 2
 fi
 
 if ! grep -qF 'Verdict: Passed' "$report"; then
   echo "BLOCKED (verification gate): verification-report.md does not record 'Verdict: Passed'." >&2
   echo "Run the /verify pipeline stage first and get an approved verification report before pushing or opening a PR." >&2
-  exit 1
+  exit 2
 fi
 
 exit 0

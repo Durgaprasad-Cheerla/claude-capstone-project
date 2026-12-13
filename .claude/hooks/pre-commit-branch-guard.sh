@@ -36,7 +36,7 @@ case "$branch" in
     echo "BLOCKED (branch guard): a pipeline run is active but you are on '$branch'." >&2
     echo "Create a feature branch first, e.g. 'git switch -c feature/<story-key>', then commit again." >&2
     echo "Uncommitted changes move with you; the Stage 8 PR will go feature-branch -> master." >&2
-    exit 1
+    exit 2
     ;;
 esac
 exit 0

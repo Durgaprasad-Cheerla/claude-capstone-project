@@ -35,7 +35,7 @@ for pat in "${hard_patterns[@]}"; do
   if printf '%s' "$diff_output" | grep -qE "$pat"; then
     echo "BLOCKED (pre-commit secret scan): staged diff matches pattern '$pat'." >&2
     echo "Remove the secret from the staged changes before committing. See standards/AGENT_PROTOCOL.md: Zero Secrets." >&2
-    exit 1
+    exit 2
   fi
 done
 
@@ -49,7 +49,7 @@ if [ -n "$assign_matches" ]; then
     echo "BLOCKED (pre-commit secret scan): staged diff contains a likely credential assignment:" >&2
     printf '%s\n' "$non_placeholder" >&2
     echo "Remove the secret from the staged changes before committing. See standards/AGENT_PROTOCOL.md: Zero Secrets." >&2
-    exit 1
+    exit 2
   fi
 fi
 
