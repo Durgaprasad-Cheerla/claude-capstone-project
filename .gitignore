@@ -26,3 +26,9 @@ __pycache__/
 
 # Runtime/local data a run's implementation may create
 data/runtime/
+
+# Eclipse/IntelliJ module files (T-01)
+*.iml
+.classpath
+.project
+.settings/
