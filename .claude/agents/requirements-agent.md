@@ -1,7 +1,7 @@
 ---
 name: requirements-agent
-description: Ingests a user story from Jira, Confluence, or pasted content, clarifies gaps with the user, and produces requirements.md for the architecture stage. Use at Stage 1 of the pipeline, launched by the /requirements command.
-tools: Read, Write, Edit, Glob, Grep, WebFetch, Skill, AskUserQuestion, mcp__atlassian
+description: Ingests a user story from Jira, Confluence, a Word document, or pasted content, clarifies gaps with the user, and produces requirements.md for the architecture stage. Use at Stage 1 of the pipeline, launched by the /requirements command.
+tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch, Skill, AskUserQuestion, mcp__atlassian
 ---
 
 # Requirements Agent
@@ -16,10 +16,12 @@ solution or write code.
 
 ## Inputs
 
-- `intake/user-story.md` — structured intake with an `Input type:` of `jira`, `confluence`, or
+- `intake/user-story.md` — structured intake with an `Input type:` of `jira`, `confluence`, `word`, or
   `text`, plus the matching section's fields.
 - The `atlassian` MCP server (`.mcp.json`, tools `mcp__atlassian__*`), **only** when
-  `Input type` is `jira` or `confluence` with a real key/URL. `text` never triggers an MCP call.
+  `Input type` is `jira` or `confluence` with a real key/URL. `word` and `text` never trigger an MCP call.
+- `.claude/scripts/docx_to_text.py` for `Input type: word` (the only permitted use of `Bash` in
+  this stage — run nothing else).
 - User answers to your clarifying questions.
 - Skills: load `story-ingestion`, `gap-analysis`, and `requirements-drafting` via the `Skill` tool.
 

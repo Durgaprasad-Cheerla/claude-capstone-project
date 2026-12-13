@@ -10,7 +10,10 @@ description: How to run and report a full build/test verification pass plus SDLC
 1. Run the project's full clean build/test command (whatever `standards/TechStack.md` and
    `impl-plan.md` established for this stack). Capture the exact exit code and the test
    framework's own summary line verbatim.
-2. Build a per-file/per-class test count table from the actual output — don't estimate.
+2. Build a per-file/per-class test count table from the actual output — don't estimate. Report
+   **unit** and **integration** tests separately (integration = tests that cross a real boundary:
+   HTTP, persistence, file I/O, CLI). If the run has no integration tests, state that explicitly
+   and either cover the gap with the real-interface check in step 4 or record a named exception.
 3. Build the Requirement Coverage Matrix: for each FR-xx/NFR-xx, name the specific passing test(s)
    or other concrete evidence (e.g. an actual HTTP call made and its response). Anything without
    real evidence is **Not Covered**, listed as such, never silently marked Pass.

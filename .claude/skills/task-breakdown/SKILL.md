@@ -23,7 +23,8 @@ Order tasks so each one only needs what already exists:
 ## Per-task template
 
 - **Task ID** (`T-01`, `T-02`, ...), **Status** (`[ ]` Open / `[x]` Done), **Description**.
-- **Dependencies** — exact predecessor task IDs, or "None."
+- **Dependencies / Blocked by** — exact predecessor task IDs, or "None" (= immediately
+  startable). A task is **Blocked** until every listed predecessor is `[x]` Done.
 - **Requirement IDs** served.
 - **Architecture component(s)** it implements.
 - **Production files** it creates/changes (name them, even if the exact class/function name may
@@ -37,6 +38,8 @@ Order tasks so each one only needs what already exists:
 
 - Build a dependency graph (Mermaid `graph TD`) from the task table; confirm it has no cycles and
   no task references a later task as a dependency.
+- Add a "Blocked Tasks" table: every task with predecessors, the exact task IDs blocking it, and
+  which task(s) are startable right now.
 - Build the Requirements Coverage table: every FR-xx/NFR-xx from `requirements.md` maps to at
   least one task. Zero gaps.
 - Cross-check every Mitigated finding from `design-review.md` maps to at least one task that

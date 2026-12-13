@@ -42,7 +42,7 @@ approval, and only then updates `pipeline-state.md`, commits the file, and unloc
 
 ## Starting a new pipeline run
 
-1. Fill `intake/user-story.md`: set `Input type` to `jira`, `confluence`, or `text` and complete that
+1. Fill `intake/user-story.md`: set `Input type` to `jira`, `confluence`, `word` (.docx in `intake/`), or `text` and complete that
    section. Jira/Confluence are fetched through the Atlassian MCP server in `.mcp.json` (log in
    once via `/mcp`; no tokens stored in the repo). Or paste
    story text with acceptance criteria. See `intake/user-story.md` for the exact expected shape.

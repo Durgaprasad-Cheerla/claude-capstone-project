@@ -22,7 +22,7 @@ See [`CLAUDE.md`](CLAUDE.md) for the full operating model, and
 Quick start for a new run:
 
 ```text
-1. Edit intake/user-story.md: set `Input type` (jira | confluence | text) and fill that section.
+1. Edit intake/user-story.md: set `Input type` (jira | confluence | word | text) and fill that section.
    For jira/confluence, run /mcp once to log in to the `atlassian` server.
 2. /requirements   → requirements.md
 3. /architecture   → architecture.md

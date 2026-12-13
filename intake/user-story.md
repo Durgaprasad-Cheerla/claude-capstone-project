@@ -1,10 +1,10 @@
 # User Story Intake
 
-Dynamic input for the current pipeline run. Fill in **exactly one** input type below, delete the
-other two sections' content (or leave them as `Not Found`), then run `/requirements` or
+Dynamic input for the current pipeline run. Fill in **exactly one** input type below, leaving
+the other sections as `Not Found`, then run `/requirements` or
 `/orchestrate`.
 
-**Input type:** `Not Found`  <!-- set to exactly one of: jira | confluence | text -->
+**Input type:** `Not Found`  <!-- set to exactly one of: jira | confluence | word | text -->
 
 ---
 
@@ -22,7 +22,15 @@ Fetched via the Atlassian MCP server.
 - **Page URL or page ID:** `Not Found`  <!-- e.g. https://<site>.atlassian.net/wiki/spaces/ABC/pages/12345 -->
 - **Also pull child pages?** `no`  <!-- yes | no -->
 
-## Option 3 — Pasted text (`Input type: text`)
+## Option 3 — Word document (`Input type: word`)
+
+Place a `.docx` file in `intake/` (e.g. `intake/story.docx`) and give its path. The agent extracts
+the text locally with `.claude/scripts/docx_to_text.py` (standard-library Python, read-only, no
+network). Legacy `.doc` is not supported — re-save as `.docx`.
+
+- **File path:** `Not Found`  <!-- e.g. intake/story.docx -->
+
+## Option 4 — Pasted text (`Input type: text`)
 
 No tooling needed. Paste the story and its acceptance criteria below the marker.
 
@@ -46,5 +54,5 @@ _Not Found_
 ## Rules
 
 - One run = one story from one source. Never mix sources.
-- Provenance (issue key/URL, page URL, or "pasted by user on <date>") is recorded verbatim in
+- Provenance (issue key/URL, page URL, Word file name + date, or "pasted by user on <date>") is recorded verbatim in
   `requirements.md`; nothing about the source is invented.
