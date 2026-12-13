@@ -88,7 +88,7 @@ No cycles; every dependency points to a lower-numbered task.
 |---|---|---|---|
 | T-01 | Maven build setup, pinned versions, smoke test | None | [x] Done |
 | T-02 | Domain types (`ReadingStatus`, `Book`, `AppError`, `FieldError`, `Result`) | T-01 | [x] Done |
-| T-03 | `AppConfig` and `ConfigException` | T-01 | [ ] Open |
+| T-03 | `AppConfig` and `ConfigException` | T-01 | [x] Done |
 | T-04 | `BookValidator` | T-02 | [ ] Open |
 | T-05 | `BookStore` interface, `StorageException`, `LoadResult`, strict file codec | T-02, T-04 | [ ] Open |
 | T-06 | `FileBookStore`: instance lock, writability probe, strict load | T-05 | [ ] Open |
@@ -141,7 +141,8 @@ Paths: production `src/main/java/com/readingshelf/...`, tests `src/test/java/com
 - **Acceptance criteria:** token parsing accepts exactly the three tokens (case-sensitive, no trimming) and rejects everything else including null; labels correct; `AppError` and `Book` are immutable (defensive list copy); `domain` package contains no HTTP status knowledge; tests pass.
 
 ### T-03 AppConfig
-- **Status:** [ ] Open
+- **Status:** [x] Done (2026-12-13)
+- **Implementation note:** Created `config/AppConfig.java` (`record AppConfig(int port, Path dataFile)`, `DEFAULT_PORT = 8080`; canonical constructor requires non-null path, makes it absolute and normalized, reads no property/env, accepts port 0, no range check; `fromEnvironment()` delegates to `fromEnvironment(Map, Map)` using system properties and `System.getenv()`), `config/ConfigException.java` (checked), and `AppConfigTest` (24 test executions: 14 methods, parameterized ones expanded). Rules implemented as approved: property > env > default; port ASCII digits only and 1..65535 (overlong digits rejected); present-but-blank value is set and invalid (no fall-through); blank data path, missing/blank `user.home` when the default is needed, and `InvalidPathException` all raise `ConfigException`; messages name the setting and value. No bind-address member. `mvn -B clean verify`: BUILD SUCCESS, Tests run: 47, Failures: 0, Errors: 0, Skipped: 0 (23 prior + 24 new). No deviations from the plan; approved interpretations 1-5 applied.
 - **Description:** `AppConfig` (port, absolute-normalized data file) with public constructor for tests (port 0 allowed), and `fromEnvironment` resolving `shelf.port`/`shelf.data` then `SHELF_PORT`/`SHELF_DATA` then defaults (8080, `<user.home>/.reading-shelf/books.dat`). The resolver takes injectable property and environment maps so tests never read real ones. `ConfigException` for non-numeric/out-of-range port (1-65535) or blank data path. Bind address is fixed and not configurable.
 - **Dependencies / Blocked by:** T-01.
 - **Requirement IDs:** FR-09, FR-08, NFR-06, NFR-02 (no configurable bind address).
