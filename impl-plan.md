@@ -91,7 +91,7 @@ No cycles; every dependency points to a lower-numbered task.
 | T-03 | `AppConfig` and `ConfigException` | T-01 | [x] Done |
 | T-04 | `BookValidator` | T-02 | [x] Done |
 | T-05 | `BookStore` interface, `StorageException`, `LoadResult`, strict file codec | T-02, T-04 | [x] Done |
-| T-06 | `FileBookStore`: instance lock, writability probe, strict load | T-05 | [ ] Open |
+| T-06 | `FileBookStore`: instance lock, writability probe, strict load | T-05 | [x] Done |
 | T-07 | `FileBookStore.save`: atomic replace, retry, `FileMover` seam | T-06 | [ ] Open |
 | T-08 | `BookService`: rules, persist-before-commit, volatile snapshot | T-04, T-05 | [ ] Open |
 | T-09 | `HtmlRenderer` | T-02 | [ ] Open |
@@ -177,7 +177,8 @@ Paths: production `src/main/java/com/readingshelf/...`, tests `src/test/java/com
 - **Acceptance criteria:** round trip preserves order, unicode, quotes, tabs-in-encoded-form; each corruption case in the list has its own test and yields `CORRUPT`; next id is max+1 (1 for empty list); a 0-byte input is `CORRUPT` (D6); tests pass.
 
 ### T-06 FileBookStore: lock and strict load
-- **Status:** [ ] Open
+- **Status:** [x] Done (2026-12-13)
+- **Implementation note:** Created `storage/FileBookStore.java` (final, implements `BookStore`) and `FileBookStoreLoadTest`. Constructor stores the absolute normalized path, no I/O. `load()` order: `createDirectories(parent)` (failure is UNWRITABLE, no lock taken); `FileChannel.open(books.dat.lock, CREATE, WRITE)` plus `tryLock()` (null or `OverlappingFileLockException` is IN_USE with the channel closed; I/O failure is UNWRITABLE); probe by creating and deleting a uniquely named `books.dat.probe-<nanoTime>` file (failure UNWRITABLE), then `Files.isWritable` on an existing regular `books.dat` (metadata only); read: missing file gives `LoadResult([], 1)` and creates nothing, directory or read failure is UNREADABLE, else `BookFileCodec.decode` (CORRUPT propagates). The lock is released on any failure after it was taken; a second `load()` while the lock is held throws `IllegalStateException`. `close()` is idempotent, never throws, never deletes the lock file. `save()` throws `UnsupportedOperationException("save is implemented in T-07")`; its test is marked for deletion in T-07. `load()` never writes, moves, truncates or deletes `books.dat`. Messages contain no paths or stack traces. Tests: 21 executions (11 parameterized corrupt cases plus 10); `mvn -B clean verify`: BUILD SUCCESS, Tests run: 205, Failures: 0, Errors: 0, Skipped: 0 (184 prior + 21 new). Coverage limits: the existing read-only `books.dat` (`isWritable == false`) branch has no deterministic Windows simulation without OS permissions and is covered by inspection only; the cross-process `tryLock() == null` path is left to T-15 (no subprocess test here). No deviation from the approved proposal; no pom change, no new dependencies.
 - **Description:** `FileBookStore` constructor taking the data path; `load()`: create data directory if absent (directory only), acquire exclusive `FileChannel.tryLock()` on `books.dat.lock` (create if absent), map failure and `OverlappingFileLockException` to `IN_USE`, run the writability probe (temp file create/delete in the directory; `Files.isWritable` if the file exists; never open `books.dat` for writing), then read and decode via the codec. Missing file gives an empty collection and does not create `books.dat`. `close()` releases the lock. Unreadable (e.g. path is a directory) gives `UNREADABLE`; parent is a regular file gives `UNWRITABLE`. No write, rename, truncate or delete on `books.dat` on any failure.
 - **Dependencies / Blocked by:** T-05.
 - **Requirement IDs:** FR-11, FR-08, NFR-03, FR-09 (instance lock).
