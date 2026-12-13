@@ -7,7 +7,10 @@ description: How to choose a stack per standards/TechStack.md's decision framewo
 
 ## Step 1 — Choose the stack
 
-Apply `standards/TechStack.md`'s selection criteria, in order, against the actual requirements:
+First read the Technology Preferences in `requirements.md` §2 (see the architecture-agent rules:
+mandated = binding, preferred = default with justified deviation only, None = free choice).
+User-named versions are still pinned and logged; unspecified versions you choose and pin.
+Then apply `standards/TechStack.md`'s selection criteria, in order, against the actual requirements:
 platform/runtime implied by the story, standard-library-first, minimal pinned dependencies,
 boring/widely-supported technology, testability (injectable config, temp paths, ephemeral ports),
 security-by-default (loopback binding for local apps, no hardcoded secrets). Write the choice and

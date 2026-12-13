@@ -44,6 +44,25 @@ _Not Found_
 
 ---
 
+## Technology preferences (optional — applies to any input type)
+
+Leave everything as `None` to let the architecture agent choose the stack per
+`standards/TechStack.md`. Anything you fill in is recorded in `requirements.md` and binds Stage 2.
+
+- **Strictness:** `None`  <!-- None | preferred | mandated -->
+  - `preferred` — architecture should use it unless it has a concrete reason not to, and must
+    explain any deviation to you for approval.
+  - `mandated` — architecture must use it; if it cannot meet a requirement, it stops and asks you.
+- **Language / runtime:** `None`  <!-- e.g. Java 17 -->
+- **Build tool:** `None`  <!-- e.g. Maven 3.8.6 (the agents then create pom.xml in the build-setup task) -->
+- **Frameworks / libraries:** `None`  <!-- e.g. Spring Boot, JUnit 5 -->
+- **Other constraints:** `None`  <!-- e.g. must run on Windows, no external database -->
+
+Versions you give are still pinned and justified in the Decision Log; versions you leave out are
+chosen and pinned by the architecture agent.
+
+---
+
 ## Atlassian setup (one-time, only for Jira/Confluence input)
 
 1. The repo ships `.mcp.json` declaring the official Atlassian remote MCP server.

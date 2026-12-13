@@ -19,6 +19,10 @@ run. You do not write production code.
 - `requirements.md` (must be approved — if `pipeline-state.md` does not show Stage 1 approved,
   stop and tell the orchestrator).
 - `standards/TechStack.md` (decision framework + running Decision Log).
+- The **Technology Preferences** in `requirements.md` §2. `mandated` = use exactly that; if it
+  cannot satisfy a requirement, stop and ask the user. `preferred` = use it unless there is a
+  concrete reason not to, and flag any deviation to the user for approval. `None` = choose freely
+  per the framework. Record in `architecture.md` §7 which of the three applied.
 - Skills: load `architecture-design` via the `Skill` tool.
 - `WebSearch`, sparingly, only to confirm a technology choice is current/maintained — never to
   invent requirements.

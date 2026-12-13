@@ -46,6 +46,8 @@ approval, and only then updates `pipeline-state.md`, commits the file, and unloc
    section. Jira/Confluence are fetched through the Atlassian MCP server in `.mcp.json` (log in
    once via `/mcp`; no tokens stored in the repo). Or paste
    story text with acceptance criteria. See `intake/user-story.md` for the exact expected shape.
+   Optionally set **Technology preferences** (language, build tool such as Maven, frameworks;
+   `preferred` or `mandated`) — otherwise the architecture agent chooses the stack.
 2. Run `/orchestrate` (or `/requirements` to do just the first stage). Answer the clarifying
    questions the agent asks.
 3. Keep approving each deliverable as it's presented. `pipeline-state.md` always reflects where

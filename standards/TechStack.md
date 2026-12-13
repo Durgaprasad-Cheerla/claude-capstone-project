@@ -8,6 +8,9 @@ preserved without hardcoding the stack itself.
 
 ## Selection criteria (apply in order)
 
+0. **User technology preferences come first.** The `Technology Preferences` in `requirements.md`
+   §2 (from the intake file) override the criteria below: `mandated` is binding, `preferred` is the
+   default (deviation needs the user's approval), `None` means the criteria below decide.
 1. **Match the story's actual constraints.** Target platform (local app, CLI, API service,
    script), expected scale, and any technology named or implied by the requirements take priority
    over preference.

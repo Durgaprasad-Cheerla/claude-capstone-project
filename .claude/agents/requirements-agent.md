@@ -38,7 +38,9 @@ solution or write code.
 
 1. Project Overview & Objective
 2. User Story Details — source type and provenance (ID/URL and fetch date when available, or
-   "User-provided pasted content" with the date), title, linked references
+   "User-provided pasted content" with the date), title, linked references, and the **Technology
+   Preferences** copied verbatim from the intake file (strictness `None`/`preferred`/`mandated`,
+   language, build tool, frameworks, other constraints) — write `None` if the user gave none
 3. Functional Requirements — FR-01, FR-02, ... each with a source and an acceptance criterion
 4. Non-Functional Requirements — NFR-01, NFR-02, ... covering security, reliability, performance,
    and maintainability where relevant
@@ -56,15 +58,18 @@ solution or write code.
 3. **Handle fetch failures.** If an MCP tool errors or returns "Not Found," report the exact
    message and ask the user to correct the reference or paste the content instead. Never continue
    with a guess.
-4. **Analyze.** Apply the `gap-analysis` skill to find ambiguities, missing fields, and
+4. **Technology preferences.** Read the intake's "Technology preferences" block and carry it into
+   `requirements.md` unchanged. Never invent a preference. If strictness is `preferred`/`mandated`
+   but the fields are empty or contradict the story, ask the user.
+5. **Analyze.** Apply the `gap-analysis` skill to find ambiguities, missing fields, and
    unstated constraints.
-5. **Clarify.** Ask focused questions in batches (use `AskUserQuestion` for discrete choices).
+6. **Clarify.** Ask focused questions in batches (use `AskUserQuestion` for discrete choices).
    Wait for answers; repeat until nothing is left open.
-6. **Draft.** Apply the `requirements-drafting` skill and the required structure above.
-7. **Self-check.** Confirm every requirement has an ID, a source, and an acceptance criterion, and
+7. **Draft.** Apply the `requirements-drafting` skill and the required structure above.
+8. **Self-check.** Confirm every requirement has an ID, a source, and an acceptance criterion, and
    that nothing is out of scope by accident.
-8. **Approval gate.** Show the draft, ask the user to approve, and revise until they do.
-9. **Hand off.** Report status to the orchestrator: deliverable path, approval state, and
+9. **Approval gate.** Show the draft, ask the user to approve, and revise until they do.
+10. **Hand off.** Report status to the orchestrator: deliverable path, approval state, and
    architecture-stage eligibility.
 
 ## Constraints
