@@ -4,7 +4,13 @@ import com.readingshelf.Application;
 import com.readingshelf.RunningApp;
 import com.readingshelf.StartupException;
 import com.readingshelf.config.AppConfig;
+import com.readingshelf.storage.BookStore;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.SocketException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -74,6 +80,82 @@ final class TestApp implements AutoCloseable {
             throw new IllegalArgumentException("TestApp must never use the real default data location");
         }
         return new TestApp(Application.start(new AppConfig(port, normalized)));
+    }
+
+    /**
+     * Starts the app on port 0 with a caller-supplied store (for failure injection). Same guards as
+     * {@link #start(Path)}; {@code dataFile} is only used for the path guard and the config.
+     */
+    static TestApp start(Path dataFile, BookStore store) throws StartupException {
+        if (dataFile == null || !dataFile.isAbsolute()) {
+            throw new IllegalArgumentException("TestApp requires an absolute data file path");
+        }
+        Path normalized = dataFile.toAbsolutePath().normalize();
+        if (normalized.startsWith(REAL_DEFAULT_DIR)) {
+            throw new IllegalArgumentException("TestApp must never use the real default data location");
+        }
+        RunningApp running = Application.start(new AppConfig(0, normalized), store);
+        if (running.port() == AppConfig.DEFAULT_PORT) {
+            running.close();
+            throw new IllegalStateException("TestApp must never run on port 8080");
+        }
+        return new TestApp(running);
+    }
+
+    /**
+     * Sends raw bytes to this app over a plain socket (for Host, chunked and other requests that
+     * HttpClient will not produce). The caller must include {@code Connection: close}; the response is
+     * read to EOF with a 5 s read timeout. A connection reset after the status line was received is
+     * tolerated (the server may reset when it did not consume the whole request body).
+     */
+    RawResp rawExchange(byte[] request) throws IOException {
+        java.io.ByteArrayOutputStream received = new java.io.ByteArrayOutputStream();
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress("127.0.0.1", port()), 5000);
+            socket.setSoTimeout(5000);
+            OutputStream out = socket.getOutputStream();
+            InputStream in = socket.getInputStream();
+            try {
+                out.write(request);
+                out.flush();
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = in.read(buf)) >= 0) {
+                    received.write(buf, 0, n);
+                }
+            } catch (SocketException e) {
+                String soFar = received.toString(StandardCharsets.ISO_8859_1);
+                if (!soFar.contains("\r\n")) {
+                    throw e;
+                }
+            }
+        }
+        return new RawResp(received.toString(StandardCharsets.UTF_8));
+    }
+
+    /** Raw HTTP response text: status line, headers, blank line, body. */
+    record RawResp(String text) {
+        int status() {
+            String line = text.substring(0, text.indexOf("\r\n"));
+            return Integer.parseInt(line.split(" ")[1]);
+        }
+
+        String header(String name) {
+            int end = text.indexOf("\r\n\r\n");
+            String head = end < 0 ? text : text.substring(0, end);
+            for (String line : head.split("\r\n")) {
+                int colon = line.indexOf(':');
+                if (colon > 0 && line.substring(0, colon).equalsIgnoreCase(name)) {
+                    return line.substring(colon + 1).trim();
+                }
+            }
+            return null;
+        }
+
+        String body() {
+            int end = text.indexOf("\r\n\r\n");
+            return end < 0 ? "" : text.substring(end + 4);
+        }
     }
 
     int port() {
