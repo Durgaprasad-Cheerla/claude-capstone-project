@@ -90,7 +90,7 @@ No cycles; every dependency points to a lower-numbered task.
 | T-02 | Domain types (`ReadingStatus`, `Book`, `AppError`, `FieldError`, `Result`) | T-01 | [x] Done |
 | T-03 | `AppConfig` and `ConfigException` | T-01 | [x] Done |
 | T-04 | `BookValidator` | T-02 | [x] Done |
-| T-05 | `BookStore` interface, `StorageException`, `LoadResult`, strict file codec | T-02, T-04 | [ ] Open |
+| T-05 | `BookStore` interface, `StorageException`, `LoadResult`, strict file codec | T-02, T-04 | [x] Done |
 | T-06 | `FileBookStore`: instance lock, writability probe, strict load | T-05 | [ ] Open |
 | T-07 | `FileBookStore.save`: atomic replace, retry, `FileMover` seam | T-06 | [ ] Open |
 | T-08 | `BookService`: rules, persist-before-commit, volatile snapshot | T-04, T-05 | [ ] Open |
@@ -165,7 +165,8 @@ Paths: production `src/main/java/com/readingshelf/...`, tests `src/test/java/com
 - **Acceptance criteria:** blank, whitespace-only, both blank (two field errors), tab/newline/NUL, lone surrogate, emoji (surrogate pair, counts as 1 code point), 200/201 boundaries, status defaults and invalid tokens, key equality for "Dune"/"dune" and difference for different author; messages match architecture text exactly; tests pass.
 
 ### T-05 BookStore interface and file codec
-- **Status:** [ ] Open
+- **Status:** [x] Done (2026-12-13)
+- **Implementation note:** Created in `src/main/java/com/readingshelf/storage/`: `BookStore` (extends `AutoCloseable`; `load`, `save`, non-throwing `close`), `LoadResult` (record, `List.copyOf`), `StorageException` (final, `Kind` UNREADABLE/CORRUPT/UNWRITABLE/IN_USE, two constructors, `kind()`), `BookFileCodec` (final, private constructor, pure; only `java.net`, `java.nio.charset`, `java.nio.ByteBuffer`, `java.util` imports). `decode` rules as approved: 0 bytes; strict UTF-8 via `CodingErrorAction.REPORT` (a BOM fails the header check); any CR or missing final LF; exact header; exactly 4 tab fields (blank line corrupt); id ASCII digits, positive, no overflow, no duplicate; status exact enum name; title/author must URL-decode and re-encode to the identical stored text (lowercase hex, raw non-ASCII, `%20`, bad UTF-8 and encoded surrogates all fail); then `BookValidator` must accept and stripped values must equal decoded values (padded values corrupt); duplicate normalized key corrupt. Header-only gives `LoadResult([], 1)`; otherwise max id + 1. Messages name the line number and rule only, never field content. Small addition within the approved "no overflow" intent: a highest id of `Long.MAX_VALUE` is CORRUPT because next id could not be allocated. Tests: `BookFileCodecTest`, 86 executions (parameterized cases expanded). `mvn -B clean verify`: BUILD SUCCESS, Tests run: 184, Failures: 0, Errors: 0, Skipped: 0 (98 prior + 86 new). No pom change, no new dependencies.
 - **Description:** `BookStore` interface (`load()`, `save(List<Book>)`, `close()`), `LoadResult` (ordered books, next id), `StorageException` with kind `UNREADABLE|CORRUPT|UNWRITABLE|IN_USE`, and `BookFileCodec` implementing format v1 (`READING-SHELF-DATA v1` header, `id<TAB>STATUS<TAB>title<TAB>author`, URL-encoded UTF-8 fields, LF). Strict decode enforcing every corruption rule: bad/missing header, 0-byte, wrong field count, non-numeric/non-positive/duplicate id, unknown status, undecodable field, field not round-tripping, validator violations (blank, over 200), duplicate normalized Title+Author. Pure functions over bytes/strings; no file I/O.
 - **Dependencies / Blocked by:** T-02, T-04.
 - **Requirement IDs:** FR-08, FR-11, NFR-03.
