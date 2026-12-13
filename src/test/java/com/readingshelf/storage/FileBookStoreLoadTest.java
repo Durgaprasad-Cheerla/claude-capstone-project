@@ -200,12 +200,6 @@ class FileBookStoreLoadTest {
         }
     }
 
-    // T-07 deletes this test when save() is implemented.
-    @Test
-    void saveIsNotYetImplemented() {
-        assertThrows(UnsupportedOperationException.class, () -> newStore(tmp.resolve("books.dat")).save(List.of()));
-    }
-
     @Test
     void secondLoadOnSameInstanceThrowsIllegalState() throws Exception {
         FileBookStore s = newStore(tmp.resolve("books.dat"));

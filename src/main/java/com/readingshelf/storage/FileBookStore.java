@@ -1,6 +1,7 @@
 package com.readingshelf.storage;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
@@ -15,19 +16,50 @@ import com.readingshelf.domain.Book;
  * File-backed {@link BookStore}. {@link #load()} takes an exclusive lock on a sibling
  * {@code books.dat.lock} file (kept until {@link #close()}), probes that the data directory is
  * writable, then strictly reads the data file. {@code load()} never writes, moves, truncates or
- * deletes the data file; a missing data file is not created. Saving is added in a later task.
+ * deletes the data file; a missing data file is not created.
+ *
+ * <p>{@link #save(List)} requires a successful {@code load()} and an open store. It writes the
+ * full content to {@code books.dat.tmp} in the same directory, forces it to disk, then replaces
+ * {@code books.dat} with an atomic move; {@code books.dat} is never opened for writing. If the
+ * tmp write or the move fails with an I/O error, the whole write-plus-move is retried up to three
+ * more times after back-offs of 50, 100 and 200 ms, then {@link StorageException.Kind#UNWRITABLE}
+ * is thrown. Save never returns normally unless the move completed.
+ *
+ * <p>Durability: after a power loss the file is either the previous or the new complete version,
+ * never a partial one; the directory entry is not fsynced.
  */
 public final class FileBookStore implements BookStore {
 
+    private static final long[] BACKOFF_MILLIS = {50, 100, 200};
+    private static final String SAVE_FAILED = "The data file could not be saved.";
+
     private final Path dataFile;
     private final Path lockFile;
+    private final FileMover mover;
+    private final Sleeper sleeper;
 
     private FileChannel lockChannel;
     private FileLock lock;
 
     public FileBookStore(Path dataFile) {
+        this(dataFile, FileMover.DEFAULT, Thread::sleep);
+    }
+
+    FileBookStore(Path dataFile, FileMover mover) {
+        this(dataFile, mover, Thread::sleep);
+    }
+
+    FileBookStore(Path dataFile, FileMover mover, Sleeper sleeper) {
         this.dataFile = dataFile.toAbsolutePath().normalize();
         this.lockFile = this.dataFile.resolveSibling(this.dataFile.getFileName() + ".lock");
+        this.mover = mover;
+        this.sleeper = sleeper;
+    }
+
+    /** Back-off seam so tests never really sleep. */
+    @FunctionalInterface
+    interface Sleeper {
+        void sleep(long millis) throws InterruptedException;
     }
 
     @Override
@@ -53,8 +85,57 @@ public final class FileBookStore implements BookStore {
     }
 
     @Override
-    public void save(List<Book> books) throws StorageException {
-        throw new UnsupportedOperationException("save is implemented in T-07");
+    public synchronized void save(List<Book> books) throws StorageException {
+        if (lock == null) {
+            throw new IllegalStateException("save() requires a successful load() and an open store.");
+        }
+        byte[] bytes = BookFileCodec.encode(books);
+        Path tmpFile = dataFile.resolveSibling(dataFile.getFileName() + ".tmp");
+        IOException last = null;
+        for (int attempt = 0; attempt <= BACKOFF_MILLIS.length; attempt++) {
+            try {
+                writeTmp(tmpFile, bytes);
+                mover.move(tmpFile, dataFile);
+                return;
+            } catch (IOException e) {
+                last = e;
+                deleteQuietly(tmpFile);
+            }
+            if (attempt < BACKOFF_MILLIS.length) {
+                try {
+                    sleeper.sleep(BACKOFF_MILLIS[attempt]);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    deleteQuietly(tmpFile);
+                    throw new StorageException(
+                            StorageException.Kind.UNWRITABLE, SAVE_FAILED, ie);
+                }
+            }
+        }
+        throw new StorageException(StorageException.Kind.UNWRITABLE, SAVE_FAILED, last);
+    }
+
+    private static void writeTmp(Path tmpFile, byte[] bytes) throws IOException {
+        try (FileChannel ch =
+                FileChannel.open(
+                        tmpFile,
+                        StandardOpenOption.CREATE,
+                        StandardOpenOption.TRUNCATE_EXISTING,
+                        StandardOpenOption.WRITE)) {
+            ByteBuffer buf = ByteBuffer.wrap(bytes);
+            while (buf.hasRemaining()) {
+                ch.write(buf);
+            }
+            ch.force(true);
+        }
+    }
+
+    private static void deleteQuietly(Path p) {
+        try {
+            Files.deleteIfExists(p);
+        } catch (IOException ignored) {
+            // best effort; the save failure is what gets reported
+        }
     }
 
     @Override
