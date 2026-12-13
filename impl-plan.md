@@ -86,7 +86,7 @@ No cycles; every dependency points to a lower-numbered task.
 
 | Task ID | Description | Depends on | Status |
 |---|---|---|---|
-| T-01 | Maven build setup, pinned versions, smoke test | None | [ ] Open |
+| T-01 | Maven build setup, pinned versions, smoke test | None | [x] Done |
 | T-02 | Domain types (`ReadingStatus`, `Book`, `AppError`, `FieldError`, `Result`) | T-01 | [ ] Open |
 | T-03 | `AppConfig` and `ConfigException` | T-01 | [ ] Open |
 | T-04 | `BookValidator` | T-02 | [ ] Open |
@@ -113,7 +113,8 @@ Immediately startable: **T-01** only. After T-01 is Done, T-02 and T-03 can star
 Paths: production `src/main/java/com/readingshelf/...`, tests `src/test/java/com/readingshelf/...`.
 
 ### T-01 Maven build setup
-- **Status:** [ ] Open
+- **Status:** [x] Done (2026-12-13)
+- **Implementation note:** Created `pom.xml`, `src/test/java/com/readingshelf/BuildSmokeTest.java`, and appended `*.iml`, `.classpath`, `.project`, `.settings/` to the existing `.gitignore` (it already ignored `target/`, `.idea/`, `.vscode/`; the existing content was kept). `mvn -B clean test`: BUILD SUCCESS, Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 (JDK 18.0.1.1, Maven 3.8.6, `release` 17). Resolved from Central: junit-jupiter 5.13.4 (api/params/engine 5.13.4, platform 1.13.4), compiler 3.14.0, surefire 3.5.3, jar 3.4.2 (pinned, not exercised by `test`), resources 3.3.1, clean 3.4.0, exec 3.5.0 (pinned, in effective pom). `help:effective-pom` shows all plugins used by the build lifecycle pinned; only Maven super-POM defaults for phases not run here (install 2.4, deploy 2.7, site 3.3, antrun/assembly/dependency/release) remain at Maven 3.8.6 defaults; they are outside T-01's pinned list and not used by `mvn test`. `dependency:tree` (unpinned diagnostic, dependency-plugin 2.8) shows only junit-jupiter at test scope: no runtime dependencies. No deviations from the plan.
 - **Description:** Create `pom.xml` for `com.readingshelf:reading-shelf:1.0.0-SNAPSHOT`: `maven.compiler.release=17`, UTF-8 encoding, JUnit Jupiter test dependency, all plugins pinned per architecture section 7, `exec-maven-plugin` with `mainClass` `com.readingshelf.Main`, `maven-jar-plugin` with `Main-Class` manifest, no profiles that skip tests. Add `.gitignore` (`target/`, IDE files). Add a smoke test proving the toolchain (Java 17+, `jdk.httpserver` module present, R2). `Main` does not exist yet; `exec:java` is only configured here and exercised in T-13/T-18.
 - **Dependencies / Blocked by:** None (startable now).
 - **Requirement IDs:** NFR-01, FR-09 (start-command configuration).
