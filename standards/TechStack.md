@@ -70,7 +70,7 @@ Filled in by the `architecture-agent` for each pipeline run. One row set per run
 
 | Run / story | Language & runtime | Build/package tool | Key libraries (pinned) | Local app profile applied? | Rationale |
 |---|---|---|---|---|---|
-| _none yet_ | | | | | |
+| SCRUM-193 Personal Reading Shelf Manager (2026-12-13) | Java 17 (mandated); `maven.compiler.release=17`; JDK `jdk.httpserver` for HTTP | Maven (mandated; 3.9.9+ supported). Plugins pinned: compiler 3.14.0, surefire 3.5.3, jar 3.4.2, resources 3.3.1, clean 3.4.0, exec 3.5.0 | Runtime: none (JDK only). Test scope: org.junit.jupiter:junit-jupiter 5.13.4. Test naming: `*Test.java` (unit), `*IntegrationTest.java` (integration), both run by Surefire | Yes: loopback-only bind 127.0.0.1, default port 8080 with clear failure if occupied, data at `<user.home>/.reading-shelf/books.dat`, injectable port and data path for tests | Mandated Java 17 + Maven meet all requirements. Stdlib-first: built-in HTTP server, server-rendered HTML, strict custom text file with atomic replace; no framework, JSON library or database. Versions not confirmed online at draft time; Implementation must verify they resolve. |
 
 ## Prohibited (always)
 

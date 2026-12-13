@@ -15,7 +15,7 @@ for traceability instead of deleting them.
 | # | Stage | Status | Deliverable | Approved by user? | Date |
 |---|---|---|---|---|---|
 | 1 | Requirements | Done | `requirements.md` | Yes | 2026-12-13 |
-| 2 | Architecture | Not Started | `architecture.md` | No | |
+| 2 | Architecture | Done | `architecture.md` | Yes | 2026-12-13 |
 | 3 | Design Review | Not Started | `design-review.md` | No | |
 | 4 | Implementation Planning | Not Started | `impl-plan.md` | No | |
 | 5 | Implementation | Not Started | source + tests | No | |

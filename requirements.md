@@ -1,6 +1,6 @@
 # Requirements: Personal Reading Shelf Manager
 
-> **DRAFT - AWAITING USER APPROVAL.** Not yet approved. Not "Ready for Architecture" until the user explicitly approves.
+> **Status: APPROVED by the user on 2026-12-13.** Ready for Architecture.
 
 ## 1. Project Overview & Objective
 
