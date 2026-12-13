@@ -8,7 +8,7 @@ the JDK.
 
 ## Prerequisites
 
-JDK 17+ and Maven 3.8+ (verified with JDK 18 and Maven 3.8.6).
+JDK 17+ and Maven 3.8+ (tests pass on JDK 17.0.12 and JDK 18.0.1.1 with Maven 3.8.6).
 
 ## Run it
 

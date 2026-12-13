@@ -4,14 +4,14 @@
 
 ## 1. Review Summary & Verdict
 
-| Severity | Count | Open | Mitigated in design | Accepted Risk |
+| Severity | Count | Open | Resolved (verified Stage 7) | Accepted Risk |
 |---|---|---|---|---|
 | Critical | 0 | 0 | 0 | 0 |
 | High | 1 | 0 | 1 (F-01) | 0 |
 | Medium | 4 | 0 | 4 (F-02..F-05) | 0 |
 | Low | 4 | 0 | 4 (F-06..F-09) | 0 |
 
-**Verdict (reviewer's recommendation, pending user approval):** The Stage 2 architecture was sound and covered every FR/NFR. One High finding (F-01, lost updates between two instances sharing a data file, which also conflicted with the FR-09 acceptance criterion) and eight lower findings were found. All nine have a mitigation written into `architecture.md` ("Mitigated in design"). No finding is "Resolved", because none is implemented yet. No risk was accepted. Zero Critical/High findings remain open. Eligible for Planning only after the user approves this stage.
+**Verdict (Stage 3, approved by the user 2026-12-13; all nine findings later verified Resolved at Stage 7, 2026-12-13):** The Stage 2 architecture was sound and covered every FR/NFR. One High finding (F-01, lost updates between two instances sharing a data file, which also conflicted with the FR-09 acceptance criterion) and eight lower findings were found. All nine have a mitigation written into `architecture.md` ("Mitigated in design"). At Stage 3 no finding was "Resolved" because none was implemented yet; that has since changed (see section 6). No risk was accepted. Zero Critical/High findings remain open. Eligible for Planning only after the user approves this stage.
 
 ## 2. Scope of Review
 
@@ -26,15 +26,15 @@ Requirement coverage check: every FR-01..FR-11 and NFR-01..NFR-06 appears in the
 
 | ID | Component / flow | Requirement IDs | Category | Impact | Likelihood | Severity | Status |
 |---|---|---|---|---|---|---|---|
-| F-01 | C1/C3, startup 6.1, shared data file | FR-09, FR-11, NFR-03, FR-08 | Reliability & error handling | High (silent loss of books) | Low-Medium | **High** | Mitigated in design |
-| F-02 | C6 RequestGuard | NFR-02 | Security | Medium | Low | Medium | Mitigated in design |
-| F-03 | C5, C6 form decoding, C3 encoding | FR-02, NFR-03, FR-10 | Correctness | Medium | Low | Medium | Mitigated in design |
-| F-04 | C3 save, Windows atomic move | NFR-03, FR-08, FR-10 | Reliability & error handling | Medium | Medium | Medium | Mitigated in design |
-| F-05 | C1 / C3 / C9 test seams | NFR-06, FR-11, NFR-03 | Testability | Medium | High | Medium | Mitigated in design |
-| F-06 | C4 locking, C1 shutdown | NFR-05, NFR-03 | Scalability & performance | Low | Low | Low | Mitigated in design |
-| F-07 | C2 / C3 data path | FR-08, FR-11 | Reliability & error handling | Low | Low | Low | Mitigated in design |
-| F-08 | Domain types, `AppError` | FR-10 | Component ownership | Low | Medium | Low | Mitigated in design |
-| F-09 | C6 id parsing, flow 6.3 | FR-07 | Correctness | Low | Low | Low | Mitigated in design |
+| F-01 | C1/C3, startup 6.1, shared data file | FR-09, FR-11, NFR-03, FR-08 | Reliability & error handling | High (silent loss of books) | Low-Medium | **High** | Resolved (verified Stage 7, 2026-12-13) |
+| F-02 | C6 RequestGuard | NFR-02 | Security | Medium | Low | Medium | Resolved (verified Stage 7, 2026-12-13) |
+| F-03 | C5, C6 form decoding, C3 encoding | FR-02, NFR-03, FR-10 | Correctness | Medium | Low | Medium | Resolved (verified Stage 7, 2026-12-13) |
+| F-04 | C3 save, Windows atomic move | NFR-03, FR-08, FR-10 | Reliability & error handling | Medium | Medium | Medium | Resolved (verified Stage 7, 2026-12-13) |
+| F-05 | C1 / C3 / C9 test seams | NFR-06, FR-11, NFR-03 | Testability | Medium | High | Medium | Resolved (verified Stage 7, 2026-12-13) |
+| F-06 | C4 locking, C1 shutdown | NFR-05, NFR-03 | Scalability & performance | Low | Low | Low | Resolved (verified Stage 7, 2026-12-13) |
+| F-07 | C2 / C3 data path | FR-08, FR-11 | Reliability & error handling | Low | Low | Low | Resolved (verified Stage 7, 2026-12-13) |
+| F-08 | Domain types, `AppError` | FR-10 | Component ownership | Low | Medium | Low | Resolved (verified Stage 7, 2026-12-13) |
+| F-09 | C6 id parsing, flow 6.3 | FR-07 | Correctness | Low | Low | Low | Resolved (verified Stage 7, 2026-12-13) |
 
 ## 4. Finding Details
 
@@ -114,31 +114,31 @@ The user approved all mitigations below on 2026-12-13, including exit code 4 wit
 
 | Finding | Status |
 |---|---|
-| F-01 | Mitigated in design (not yet implemented; becomes Resolved only after implementation and verification) |
-| F-02 | Mitigated in design |
-| F-03 | Mitigated in design |
-| F-04 | Mitigated in design |
-| F-05 | Mitigated in design |
-| F-06 | Mitigated in design |
-| F-07 | Mitigated in design |
-| F-08 | Mitigated in design |
-| F-09 | Mitigated in design |
+| F-01 | Resolved (verified Stage 7, 2026-12-13) |
+| F-02 | Resolved (verified Stage 7, 2026-12-13) |
+| F-03 | Resolved (verified Stage 7, 2026-12-13) |
+| F-04 | Resolved (verified Stage 7, 2026-12-13) |
+| F-05 | Resolved (verified Stage 7, 2026-12-13) |
+| F-06 | Resolved (verified Stage 7, 2026-12-13) |
+| F-07 | Resolved (verified Stage 7, 2026-12-13) |
+| F-08 | Resolved (verified Stage 7, 2026-12-13) |
+| F-09 | Resolved (verified Stage 7, 2026-12-13) |
 
-No mitigation is "Resolved" and none is an accepted risk.
+All nine findings were implemented in Stage 5, reviewed in Stage 6 and verified in Stage 7 (user-approved 2026-12-13), so all are Resolved. None is an accepted risk.
 
 ## 7. Architecture Update Actions
 
 | Finding | Sections of `architecture.md` changed | Result |
 |---|---|---|
-| F-01 | Matrix (FR-09, NFR-03); diagram; C1 startup order, exit code 4, shutdown; C3 lock, owned data, `IN_USE`; 6.1; failure table; section 8; C9 tests; D14; R3 | Mitigated in design |
-| F-02 | C6 RequestGuard; section 8; failure table; C9 tests | Mitigated in design |
-| F-03 | C5 rules; C3 file format; C6 guard (e); error table and routes (`BAD_REQUEST`); failure table; D15; matrix NFR-03 | Mitigated in design |
-| F-04 | C3 save algorithm; failure table; C9; D16 | Mitigated in design |
-| F-05 | C1 purpose; C3 purpose; C9; matrix NFR-06 | Mitigated in design |
-| F-06 | C4 concurrency rule; C1 shutdown; D16 | Mitigated in design |
-| F-07 | C2 error contract | Mitigated in design |
-| F-08 | Section 4 intro | Mitigated in design |
-| F-09 | 6.3 | Mitigated in design |
+| F-01 | Matrix (FR-09, NFR-03); diagram; C1 startup order, exit code 4, shutdown; C3 lock, owned data, `IN_USE`; 6.1; failure table; section 8; C9 tests; D14; R3 | Resolved (verified Stage 7, 2026-12-13) |
+| F-02 | C6 RequestGuard; section 8; failure table; C9 tests | Resolved (verified Stage 7, 2026-12-13) |
+| F-03 | C5 rules; C3 file format; C6 guard (e); error table and routes (`BAD_REQUEST`); failure table; D15; matrix NFR-03 | Resolved (verified Stage 7, 2026-12-13) |
+| F-04 | C3 save algorithm; failure table; C9; D16 | Resolved (verified Stage 7, 2026-12-13) |
+| F-05 | C1 purpose; C3 purpose; C9; matrix NFR-06 | Resolved (verified Stage 7, 2026-12-13) |
+| F-06 | C4 concurrency rule; C1 shutdown; D16 | Resolved (verified Stage 7, 2026-12-13) |
+| F-07 | C2 error contract | Resolved (verified Stage 7, 2026-12-13) |
+| F-08 | Section 4 intro | Resolved (verified Stage 7, 2026-12-13) |
+| F-09 | 6.3 | Resolved (verified Stage 7, 2026-12-13) |
 
 Banner of `architecture.md` updated to state the revisions are pending Stage 3 approval. Change Log has one row per finding.
 
@@ -153,5 +153,5 @@ None blocking. For the user to confirm or veto at approval: (a) new exit code 4 
 ## 10. Approval Gate
 
 - **Current status: Approved.**
-- Gate condition: zero Critical/High open. Met in design (F-01 Mitigated in design; no Critical).
+- Gate condition: zero Critical/High open. Met at Stage 3 (mitigated in design) and confirmed at Stage 7 (F-01..F-09 Resolved; no Critical).
 - Approved by: the user. Date: 2026-12-13.

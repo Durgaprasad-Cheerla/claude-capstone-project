@@ -20,8 +20,8 @@ for traceability instead of deleting them.
 | 4 | Implementation Planning | Done | `impl-plan.md` | Yes | 2026-12-13 |
 | 5 | Implementation | Done | source + tests | Yes | 2026-12-13 |
 | 6 | Review | Done | `code-review.md` | Yes | 2026-12-13 |
-| 7 | Verify | In Progress | `verification-report.md` | No | |
-| 8 | PR | Not Started | CHANGELOG entry + PR | No | |
+| 7 | Verify | Done | `verification-report.md` | Yes (with accepted exceptions E-1..E-6) | 2026-12-13 |
+| 8 | PR | In Progress | CHANGELOG entry + PR | No | |
 
 **Blockers:** None.
 
