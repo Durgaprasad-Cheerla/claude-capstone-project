@@ -59,6 +59,11 @@ approval, and only then updates `pipeline-state.md`, commits the file, and unloc
   chooses the stack per story and records the decision + rationale in that file's log, bound by
   the framework's selection criteria and prohibitions.
 
+## Git conventions
+
+- Default/base branch is **`master`** (remote: `origin`). All PRs target `master`; never assume `main`.
+- Do implementation work on a feature branch and open the PR from it into `master`.
+
 ## Core rules (see `standards/AGENT_PROTOCOL.md` for full text)
 
 - **Human-in-the-loop:** no artifact or code change is "done" without explicit user approval.

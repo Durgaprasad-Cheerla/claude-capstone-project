@@ -31,5 +31,6 @@ internal task IDs, no "fixed bug in X" jargon — describe the capability delive
 
 - Confirm every figure quoted (test counts, coverage, finding counts) matches
   `verification-report.md` and `code-review.md` exactly — do not round, estimate, or embellish.
-- Confirm the PR targets the correct base branch and that only the intended branch/commits are
+- Confirm the PR targets the base branch `master` (this repo's default branch; there is no `main`),
+  i.e. `gh pr create --base master --head <feature-branch>`, and that only the intended branch/commits are
   included.
