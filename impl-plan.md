@@ -96,7 +96,7 @@ No cycles; every dependency points to a lower-numbered task.
 | T-08 | `BookService`: rules, persist-before-commit, volatile snapshot | T-04, T-05 | [x] Done |
 | T-09 | `HtmlRenderer` | T-02 | [x] Done |
 | T-10 | `RequestGuard` and `HttpErrorMapping` (code to status, headers) | T-02 | [x] Done |
-| T-11 | `FormBodyReader`: bounded read, strict UTF-8, form parsing | T-10 | [ ] Open |
+| T-11 | `FormBodyReader`: bounded read, strict UTF-8, form parsing | T-10 | [x] Done |
 | T-12 | `Router`, handlers, `WebServer` (bind, start, stop) | T-08, T-09, T-10, T-11 | [ ] Open |
 | T-13 | `Application`, `RunningApp`, `Main`: startup order, exit codes, shutdown | T-03, T-07, T-12 | [ ] Open |
 | T-14 | Integration tests: core add/list/update flows, flash and error rendering | T-13 | [ ] Open |
@@ -237,7 +237,8 @@ Paths: production `src/main/java/com/readingshelf/...`, tests `src/test/java/com
 - **Acceptance criteria:** missing Host, duplicate Host, wrong host, wrong port, `Origin: null`, foreign origin, malformed origin, hostile `Sec-Fetch-Site` all give 403 `FORBIDDEN_ORIGIN`; no Origin and no Sec-Fetch-Site passes; `Content-Type: application/x-www-form-urlencoded; charset=UTF-8` and mixed case pass, `text/plain` gives 415; Content-Length 16385 gives 413; every `ErrorCode` maps to the status in architecture section 5; exact CSP header string asserted; tests pass.
 
 ### T-11 Form body reader
-- **Status:** [ ] Open
+- **Status:** [x] Done (2026-12-13)
+- **Implementation note:** Created `web/FormBodyReader.java` (final, static only) with `FormBodyReaderTest`. API: public `read(InputStream)` (cap `RequestGuard.MAX_BODY_BYTES`), package-private `read(InputStream, int maxBytes)` and `parse(byte[])`. Success is an unmodifiable insertion-ordered map; failures are `HttpErrorMapping.error(PAYLOAD_TOO_LARGE | BAD_REQUEST)`, nothing thrown for expected failures. The read loop never requests more than cap+1 bytes in total, stops at EOF or at cap+1 (then 413 without reading further), retries 0-byte reads, handles short reads; headers are never inspected; the stream is never closed. IOException (immediate or mid-read) and null stream give `BAD_REQUEST`. Decoding is strict UTF-8 (REPORT, never U+FFFD); BOM is not stripped. Parsing: split on `&`, empty pairs skipped, split on first `=`, flag key gives "", empty-key pairs skipped, `+` to space (so `%2B` stays plus), keys and values percent-decoded separately after splitting. Duplicate keys: first value wins (later duplicates are still validated, so a bad escape there fails). Percent escapes are strict (`%` plus exactly two ASCII hex digits); escaped bytes are decoded as strict UTF-8 per run (`%C3%A9` gives e-acute; `%C3`, `%FF`, `%C0%80`, `%ED%A0%80` give `BAD_REQUEST`); `%00` passes through for T-04 to reject. Tests: 71 executions. `mvn -B clean verify`: BUILD SUCCESS, Tests run: 478, Failures: 0, Errors: 0, Skipped: 0 (407 prior + 71 new). No pom change, no deviations from the approved proposal.
 - **Description:** `FormBodyReader`: reads the request stream through a bounded stream that stops after 16 KiB + 1 bytes regardless of `Content-Length` or chunked encoding (`PAYLOAD_TOO_LARGE`), decodes with a strict UTF-8 decoder (`CodingErrorAction.REPORT`), parses `application/x-www-form-urlencoded` with strict percent-escape handling; malformed bytes or escapes give `BAD_REQUEST`. Never substitutes characters.
 - **Dependencies / Blocked by:** T-10.
 - **Requirement IDs:** NFR-02, NFR-03, FR-10.
