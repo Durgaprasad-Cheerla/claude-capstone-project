@@ -58,6 +58,24 @@ final class TestApp implements AutoCloseable {
         return new TestApp(running);
     }
 
+    /**
+     * Starts the app on a specific (non-8080) port, for port-conflict scenarios. Same path guards as
+     * {@link #start(Path)}; a startup failure propagates as {@link StartupException}.
+     */
+    static TestApp startOnPort(Path dataFile, int port) throws StartupException {
+        if (dataFile == null || !dataFile.isAbsolute()) {
+            throw new IllegalArgumentException("TestApp requires an absolute data file path");
+        }
+        if (port == AppConfig.DEFAULT_PORT) {
+            throw new IllegalArgumentException("TestApp must never use port 8080");
+        }
+        Path normalized = dataFile.toAbsolutePath().normalize();
+        if (normalized.startsWith(REAL_DEFAULT_DIR)) {
+            throw new IllegalArgumentException("TestApp must never use the real default data location");
+        }
+        return new TestApp(Application.start(new AppConfig(port, normalized)));
+    }
+
     int port() {
         return app.port();
     }
