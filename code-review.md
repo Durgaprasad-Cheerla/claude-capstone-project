@@ -10,7 +10,7 @@
 | High | 0 | 0 | 0 | 0 |
 | Medium | 1 | 0 | 1 | 0 |
 | Low | 9 | 0 | 8 | 1 |
-| **Total** | **10** | 10 | 0 | 0 |
+| **Total** | **10** | 0 | 9 | 1 |
 
 **Gate verdict (recommendation): zero open Critical/High, so the Stage 6 gate condition is met.** The reviewer recommends the user approve the stage and consider accepting or routing CR-01 (Medium) and the Low items; none blocks Verification. All nine design-review findings (F-01..F-09) have an implementation and test evidence (section 5). All 11 FR and 6 NFR trace to code and tests (section 6), with NFR-04 resting on user-reported browser evidence (CR-06).
 
@@ -175,16 +175,14 @@ No Critical/High exists, so no finding is required to be routed back before appr
 
 ## 9. Accepted Findings
 
-None. The user has not accepted any finding. The items marked "known" (CR-02..CR-06) were named by the orchestrator as known/accepted in the Stage 5 context, but this review does not treat them as accepted; the user must confirm.
+On 2026-12-13 the user accepted CR-01 (inspection evidence only), CR-02..CR-07, CR-09 and CR-10 as known limitations. CR-08 was resolved by a README sentence. The user did not require a JDK 17 run (CR-03).
 
 ## 10. Open Questions
 
-1. Should CR-01 be fixed before Verification, or accepted with inspection evidence?
-2. Does the user accept CR-02..CR-06 and CR-10 as known limitations?
-3. Is a JDK 17 run wanted before the PR (CR-03)?
+None. All three questions were answered by the user on 2026-12-13 (see section 9).
 
 ## 11. Approval Gate
 
-- **Gate condition:** zero open Critical/High findings. **Result: met** (0 Critical, 0 High; 1 Medium and 9 Low open).
-- **Status: AWAITING USER APPROVAL. NOT APPROVED.** The reviewer did not edit production code or tests and did not update `pipeline-state.md`.
-- **Verification-stage eligibility:** eligible once the user approves this stage (and decides on the questions above). Stage 7 must repeat the full build and test run, and must label T-19 browser results as user-reported.
+- **Gate condition:** zero open Critical/High findings. **Result: met** (0 Critical, 0 High; 1 Medium accepted, 8 Low accepted, 1 Low resolved).
+- **Status: APPROVED by the user on 2026-12-13.** The reviewer did not edit production code or tests and did not update `pipeline-state.md`.
+- **Verification-stage eligibility:** eligible (user approved this stage on 2026-12-13). Stage 7 must repeat the full build and test run, and must label T-19 browser results as user-reported.
