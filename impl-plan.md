@@ -101,7 +101,7 @@ No cycles; every dependency points to a lower-numbered task.
 | T-10 | `RequestGuard` and `HttpErrorMapping` (code to status, headers) | T-02 | [x] Done |
 | T-11 | `FormBodyReader`: bounded read, strict UTF-8, form parsing | T-10 | [x] Done |
 | T-12a | `Router` and handlers, pure logic, no sockets (split from T-12, user-approved 2026-12-13) | T-08, T-09, T-10, T-11 | [x] Done |
-| T-12b | `WebServer` and JDK `HttpServer` adapter, smoke test (split from T-12, user-approved 2026-12-13) | T-12a | [ ] Open |
+| T-12b | `WebServer` and JDK `HttpServer` adapter, smoke test (split from T-12, user-approved 2026-12-13) | T-12a | [x] Done 2026-12-13 |
 | T-13 | `Application`, `RunningApp`, `Main`: startup order, exit codes, shutdown | T-03, T-07, T-12a, T-12b | [x] Done |
 | T-14 | Integration tests: core add/list/update flows, flash and error rendering | T-13 | [x] Done |
 | T-15 | Integration tests: persistence, bad storage, port and instance conflicts | T-14 | [x] Done |
